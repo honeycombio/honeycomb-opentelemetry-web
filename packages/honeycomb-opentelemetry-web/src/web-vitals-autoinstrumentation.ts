@@ -368,6 +368,36 @@ export class WebVitalsInstrumentation extends InstrumentationAbstract {
     this.ttfbOpts = ttfb;
     this._isEnabled = enabled;
     this._setupWebVitalsCallbacks();
+    if (
+      this.vitalsToTrack.includes('LCP') &&
+      typeof PerformanceObserver !== 'undefined' &&
+      PerformanceObserver.supportedEntryTypes?.includes(
+        'largest-contentful-paint',
+      )
+    ) {
+      this._keepLcpInteractionSpans();
+    }
+  }
+
+  /**
+   * web-vitals' onLCP listens for keydown and click on window, until the
+   * first trusted one, with a bare addEventListener() call. user-interaction
+   * before 0.66 wrapped that call, so those events got spans. These
+   * listeners keep those spans now that it does not.
+   */
+  private _keepLcpInteractionSpans() {
+    const types = ['keydown', 'click'];
+    const listener = (event: Event) => {
+      if (!event.isTrusted) return;
+      setTimeout(() => {
+        for (const type of types) {
+          window.removeEventListener(type, listener, { capture: true });
+        }
+      });
+    };
+    for (const type of types) {
+      window.addEventListener(type, listener, { capture: true });
+    }
   }
 
   init() {}
