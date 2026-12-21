@@ -1,5 +1,5 @@
 import { Span } from '@opentelemetry/api';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 import {
   ATTR_BROWSER_HEIGHT,
   ATTR_BROWSER_PAGE_VISIBILITY,

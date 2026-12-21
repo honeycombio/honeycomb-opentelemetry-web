@@ -1,5 +1,5 @@
 import { Context, diag, propagation, Span } from '@opentelemetry/api';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 
 /**
  * A {@link SpanProcessor} that reads entries stored in {@link Baggage}

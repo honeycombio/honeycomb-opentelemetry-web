@@ -1,18 +1,25 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  resolve: {
+  plugins: [
     /**
-     * The OpenTelemetry packages ship two platform builds and select between
-     * them with the legacy object-form `browser` map in package.json, which is
-     * not consulted unless `browser` leads the main fields.
-     *
-     * Without this the Node builds load and nothing fails loudly:
-     * BatchLogRecordProcessor quietly loses the visibilitychange and pagehide
-     * listeners that flush telemetry on unload.
+     * The OpenTelemetry packages pick their browser or Node build through the
+     * `#platform` subpath import. Vitest runs tests in its SSR environment,
+     * which applies the `node` condition, so without this the Node builds
+     * load and nothing fails loudly: OTLP exporters use node:http and
+     * BatchLogRecordProcessor loses the visibilitychange flush.
      */
-    mainFields: ['browser', 'module', 'main'],
-  },
+    {
+      name: 'browser-platform',
+      enforce: 'pre',
+      configEnvironment(_name, c) {
+        c.resolve ??= {};
+        c.resolve.conditions = ['browser', 'module', 'default'];
+        c.resolve.externalConditions = ['browser'];
+        c.resolve.noExternal = [/@opentelemetry/];
+      },
+    },
+  ],
   test: {
     globals: true,
     environment: 'jsdom',

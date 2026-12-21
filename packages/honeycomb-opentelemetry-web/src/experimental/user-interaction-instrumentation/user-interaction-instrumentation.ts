@@ -3,7 +3,7 @@ import {
   InstrumentationBase,
   InstrumentationConfig,
 } from '@opentelemetry/instrumentation';
-import { getElementXPath } from '@opentelemetry/sdk-trace-web';
+import { getElementXPath } from '@opentelemetry/web-common';
 
 import { VERSION } from '../../version';
 

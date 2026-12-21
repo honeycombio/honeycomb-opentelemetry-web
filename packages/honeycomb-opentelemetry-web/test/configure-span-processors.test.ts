@@ -1,6 +1,6 @@
 /* The jsdom URL these assertions depend on is set in vitest.config.ts. */
 import { configureSpanProcessors } from '../src/configure-span-processors';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 import {
   propagation,
   ROOT_CONTEXT,
@@ -59,7 +59,7 @@ describe('configureSpanProcessors', () => {
       .startSpan('A Very Important Browser Span!');
   });
   test('Configures BatchSpanProcessor, BaggageSpanProcessor, & BrowserAttributesSpanProcessor by default', () => {
-    expect(honeycombSpanProcessors).toHaveLength(3);
+    expect(honeycombSpanProcessors).toHaveLength(4);
 
     const bag = propagation.createBaggage({
       'app.message': { value: 'heygirl' },
@@ -100,7 +100,7 @@ describe('configureSpanProcessors', () => {
       spanProcessors: [testSpanProcessorOne, testSpanProcessorTwo],
     });
 
-    expect(honeycombSpanProcessors).toHaveLength(5);
+    expect(honeycombSpanProcessors).toHaveLength(6);
 
     span = trace
       .getTracer('composite-span-processor-testing')

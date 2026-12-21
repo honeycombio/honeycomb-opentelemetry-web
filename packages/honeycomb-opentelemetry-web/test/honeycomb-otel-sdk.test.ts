@@ -15,7 +15,7 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import {
   ATTR_TELEMETRY_SDK_LANGUAGE,
   ATTR_TELEMETRY_SDK_NAME,
@@ -158,7 +158,7 @@ describe('span processor config', () => {
       spanProcessor: new TestSpanProcessorTwo(),
       spanProcessors: [
         new TestSpanProcessorOne(),
-        new SimpleSpanProcessor(exporter),
+        new SimpleSpanProcessor({ exporter: exporter }),
       ],
       // Disable JSON exporter for testing
       disableDefaultTraceExporter: true,
@@ -270,7 +270,7 @@ describe('disabling browser attributes', () => {
 
     const config: HoneycombOptions = {
       disableBrowserAttributes: true,
-      spanProcessor: new SimpleSpanProcessor(exporter),
+      spanProcessor: new SimpleSpanProcessor({ exporter: exporter }),
       // Disable JSON exporter for testing
       disableDefaultTraceExporter: true,
     };

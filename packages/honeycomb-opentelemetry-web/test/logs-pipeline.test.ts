@@ -1,5 +1,4 @@
-import { logs } from '@opentelemetry/api-logs';
-import { trace } from '@opentelemetry/api';
+import { logs, trace } from '@opentelemetry/api';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import {
   BatchLogRecordProcessor,
@@ -204,9 +203,14 @@ describe('logger provider config', () => {
     logs.getLogger('logs-pipeline-testing').emit({ body: 'unloading' });
     expect(exporter.getFinishedLogRecords()).toHaveLength(0);
 
-    document.dispatchEvent(new Event('pagehide'));
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
     await settleExport();
 
     expect(exporter.getFinishedLogRecords()).toHaveLength(1);
+    delete (document as { visibilityState?: unknown }).visibilityState;
   });
 });

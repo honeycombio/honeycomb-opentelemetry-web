@@ -2,19 +2,20 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
-import { WebTracerProvider } from '@opentelemetry/sdk-trace-web';
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
+import { trace } from '@opentelemetry/api';
 
 export const setupTestExporter = (spanProcessors?: SpanProcessor[]) => {
   const exporter = new InMemorySpanExporter();
-  const provider = new WebTracerProvider({
+  const provider = new TracerProvider({
     spanProcessors: [
       ...(spanProcessors || []),
-      new SimpleSpanProcessor(exporter),
+      new SimpleSpanProcessor({ exporter: exporter }),
     ],
   });
 
-  provider.register();
+  trace.setGlobalTracerProvider(provider);
 
   return exporter;
 };
