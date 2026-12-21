@@ -1,10 +1,4 @@
-import {
-  context,
-  logs,
-  metrics,
-  propagation,
-  trace,
-} from '@opentelemetry/api';
+import { context, logs, metrics, propagation, trace } from '@opentelemetry/api';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
 import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
 
