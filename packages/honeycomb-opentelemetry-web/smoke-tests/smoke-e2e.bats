@@ -118,6 +118,29 @@ teardown_file() {
   assert_equal "$result" '"GET"'
 }
 
+# The SDK 3.x instrumentations emit only stable HTTP semconv; these come from
+# LegacySemconvSpanProcessor and must keep their 1.x shape.
+@test "Fetch and XHR spans keep the HTTP 1.7.0 attributes" {
+  for scope in ${FETCH_SCOPE} ${XHR_SCOPE}; do
+    attrs=$(span_attributes_for ${scope})
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.method").value.stringValue')" 'GET'
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.url").value.stringValue')" 'https://icanhazdadjoke.com/'
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.host").value.stringValue')" 'icanhazdadjoke.com'
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.scheme").value.stringValue')" 'https'
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.status_code").value.intValue')" '200'
+    assert_not_empty "$(echo "$attrs" | jq -r 'select(.key == "http.user_agent").value.stringValue')"
+  done
+  component=$(span_attributes_for ${FETCH_SCOPE} | jq -r 'select(.key == "component").value.stringValue')
+  assert_equal "$component" 'fetch'
+}
+
+@test "Document load and click spans keep http.url" {
+  result=$(span_attributes_for ${DOCUMENT_LOAD_SCOPE} | jq -r 'select(.key == "http.url").value.stringValue' | wc -l | tr -d ' ')
+  assert_equal "$result" '4'
+  result=$(span_attributes_for ${USER_INTERACTION_SCOPE} | jq -r 'select(.key == "http.url").value.stringValue' | wc -l | tr -d ' ')
+  assert_equal "$result" '6'
+}
+
 ## tests on custom instrumentation ##
 
 @test "SDK telemetry includes custom resource attributes" {
