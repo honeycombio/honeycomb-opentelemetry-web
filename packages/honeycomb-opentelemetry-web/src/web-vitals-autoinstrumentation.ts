@@ -370,6 +370,7 @@ export class WebVitalsInstrumentation extends InstrumentationAbstract {
     this._setupWebVitalsCallbacks();
     if (
       this.vitalsToTrack.includes('LCP') &&
+      !('Zone' in window) &&
       typeof PerformanceObserver !== 'undefined' &&
       PerformanceObserver.supportedEntryTypes?.includes(
         'largest-contentful-paint',
@@ -383,7 +384,8 @@ export class WebVitalsInstrumentation extends InstrumentationAbstract {
    * web-vitals' onLCP listens for keydown and click on window, until the
    * first trusted one, with a bare addEventListener() call. user-interaction
    * before 0.66 wrapped that call, so those events got spans. These
-   * listeners keep those spans now that it does not.
+   * listeners keep those spans now that it does not. With zone.js,
+   * user-interaction traces every listener as a zone task, so they are skipped.
    */
   private _keepLcpInteractionSpans() {
     const types = ['keydown', 'click'];
