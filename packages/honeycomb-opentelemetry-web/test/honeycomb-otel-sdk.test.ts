@@ -21,6 +21,7 @@ import {
   ATTR_TELEMETRY_SDK_NAME,
   ATTR_TELEMETRY_SDK_VERSION,
 } from '@opentelemetry/semantic-conventions';
+import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 
 test('it should extend the OTel WebSDK', () => {
   const honeycomb = new HoneycombWebSDK();
@@ -295,5 +296,65 @@ describe('disabling browser attributes', () => {
 
     await honeycomb.shutdown();
     trace.disable();
+  });
+});
+
+describe('legacy semantic conventions', () => {
+  const runFetchSpan = async (options: HoneycombOptions) => {
+    const exporter = new InMemorySpanExporter();
+    const fetchInstrumentation = new FetchInstrumentation({ enabled: false });
+    const honeycomb = new HoneycombWebSDK({
+      ...options,
+      instrumentations: [[fetchInstrumentation]],
+      spanProcessor: new SimpleSpanProcessor({ exporter }),
+      disableDefaultTraceExporter: true,
+      webVitalsInstrumentationConfig: { enabled: false },
+      globalErrorsInstrumentationConfig: { enabled: false },
+    });
+    honeycomb.start();
+
+    const span = trace
+      .getTracer('@opentelemetry/instrumentation-fetch')
+      .startSpan('GET', {
+        attributes: {
+          'http.request.method': 'GET',
+          'url.full': 'http://localhost/missing',
+          'http.response.status_code': 404,
+        },
+      });
+    fetchInstrumentation.getConfig().applyCustomAttributesOnSpan?.(
+      span,
+      {},
+      new Response(null, {
+        status: 404,
+        statusText: 'Not Found',
+      }),
+    );
+    span.end();
+    const [finished] = exporter.getFinishedSpans();
+
+    await honeycomb.shutdown();
+    trace.disable();
+    return finished;
+  };
+
+  test('restores the HTTP 1.7.0 attributes, including http.status_text, by default', async () => {
+    const span = await runFetchSpan({});
+
+    expect(span.name).toBe('HTTP GET');
+    expect(span.attributes).toMatchObject({
+      'http.method': 'GET',
+      'http.status_code': 404,
+      'http.status_text': 'Not Found',
+    });
+  });
+
+  test('emits only the stable attributes when `disableLegacySemconvAttributes` is true', async () => {
+    const span = await runFetchSpan({ disableLegacySemconvAttributes: true });
+
+    expect(span.name).toBe('GET');
+    expect(span.attributes['http.method']).toBeUndefined();
+    expect(span.attributes['http.status_text']).toBeUndefined();
+    expect(span.attributes['http.response.status_code']).toBe(404);
   });
 });

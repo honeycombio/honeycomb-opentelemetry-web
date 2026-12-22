@@ -22,8 +22,11 @@ export const configureSpanProcessors = (
     processors.push(new BrowserAttributesSpanProcessor());
   }
 
+  if (!options?.disableLegacySemconvAttributes) {
+    processors.push(new LegacySemconvSpanProcessor());
+  }
+
   processors.push(
-    new LegacySemconvSpanProcessor(),
     new BaggageSpanProcessor(),
     createSessionSpanProcessor(
       options?.sessionProvider || defaultSessionProvider,

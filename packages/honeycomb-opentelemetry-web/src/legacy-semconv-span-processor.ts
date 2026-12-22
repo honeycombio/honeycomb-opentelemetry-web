@@ -1,6 +1,8 @@
-import { HrTime } from '@opentelemetry/api';
+import { HrTime, Span as OtelSpan } from '@opentelemetry/api';
 import { hrTimeToMilliseconds } from '@opentelemetry/core';
+import { InstrumentationConfig } from '@opentelemetry/instrumentation';
 import { ReadableSpan, Span, SpanProcessor } from '@opentelemetry/sdk-trace';
+import { WebSDKConfiguration } from './types';
 
 const FETCH_SCOPE = '@opentelemetry/instrumentation-fetch';
 const XHR_SCOPE = '@opentelemetry/instrumentation-xml-http-request';
@@ -76,6 +78,44 @@ export class LegacySemconvSpanProcessor implements SpanProcessor {
 
   shutdown() {
     return Promise.resolve();
+  }
+}
+
+/**
+ * Restores `http.status_text` on fetch and XHR spans. The instrumentations no
+ * longer record it, and only their `applyCustomAttributesOnSpan` hook still
+ * sees the response, so this wraps that hook and keeps any hook the app set.
+ */
+export function restoreLegacyStatusText(
+  instrumentations: WebSDKConfiguration['instrumentations'],
+) {
+  for (const instrumentation of instrumentations.flat()) {
+    if (
+      !('setConfig' in instrumentation) ||
+      (instrumentation.instrumentationName !== FETCH_SCOPE &&
+        instrumentation.instrumentationName !== XHR_SCOPE)
+    ) {
+      continue;
+    }
+    const config: InstrumentationConfig & {
+      applyCustomAttributesOnSpan?: unknown;
+    } = instrumentation.getConfig();
+    const appHook = config.applyCustomAttributesOnSpan;
+    const wrapped = {
+      ...config,
+      // fetch passes (span, request, response or error); XHR passes (span, xhr).
+      applyCustomAttributesOnSpan: (span: OtelSpan, ...args: unknown[]) => {
+        if (typeof appHook === 'function') appHook(span, ...args);
+        const result = args[args.length - 1];
+        if (typeof result !== 'object' || result === null) return;
+        if ('statusText' in result && typeof result.statusText === 'string') {
+          span.setAttribute('http.status_text', result.statusText);
+        } else if ('message' in result && typeof result.message === 'string') {
+          span.setAttribute('http.status_text', result.message);
+        }
+      },
+    };
+    instrumentation.setConfig(wrapped);
   }
 }
 

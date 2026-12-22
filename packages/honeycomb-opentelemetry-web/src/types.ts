@@ -213,6 +213,13 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Prevents attaching automatically-derived browser-derived attributes to signals. */
   disableBrowserAttributes?: boolean;
 
+  /** Stops restoring the attributes and fetch span names that the web instrumentations emitted
+   * before OpenTelemetry JS SDK 3.x (HTTP semantic conventions v1.7.0, such as `http.method`,
+   * `http.url`, `http.status_code` and `http.status_text`, and `HTTP GET` fetch span names).
+   * Spans then carry only the stable semantic conventions. Defaults to 'false'.
+   */
+  disableLegacySemconvAttributes?: boolean;
+
   /** The local visualizations flag enables logging Honeycomb URLs for completed traces. Do not use in production.
    * Defaults to 'false'.
    */

@@ -129,6 +129,8 @@ teardown_file() {
     assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.scheme").value.stringValue')" 'https'
     assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.status_code").value.intValue')" '200'
     assert_not_empty "$(echo "$attrs" | jq -r 'select(.key == "http.user_agent").value.stringValue')"
+    # The value is "" over HTTP/2, so this checks only that the key is set.
+    assert_equal "$(echo "$attrs" | jq -r 'select(.key == "http.status_text").key')" 'http.status_text'
   done
   component=$(span_attributes_for ${FETCH_SCOPE} | jq -r 'select(.key == "component").value.stringValue')
   assert_equal "$component" 'fetch'

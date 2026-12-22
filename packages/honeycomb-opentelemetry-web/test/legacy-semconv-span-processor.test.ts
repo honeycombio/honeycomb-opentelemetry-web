@@ -1,5 +1,10 @@
-import { trace } from '@opentelemetry/api';
-import { LegacySemconvSpanProcessor } from '../src/legacy-semconv-span-processor';
+import { Span, trace } from '@opentelemetry/api';
+import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
+import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import {
+  LegacySemconvSpanProcessor,
+  restoreLegacyStatusText,
+} from '../src/legacy-semconv-span-processor';
 import { setupTestExporter } from './test-helpers';
 
 const exporter = setupTestExporter([new LegacySemconvSpanProcessor()]);
@@ -110,5 +115,66 @@ describe('LegacySemconvSpanProcessor', () => {
 
     expect(span.name).toBe('GET');
     expect(span.attributes['http.url']).toBeUndefined();
+  });
+});
+
+describe('restoreLegacyStatusText', () => {
+  beforeEach(() => exporter.reset());
+
+  const startSpan = () => trace.getTracer('test').startSpan('GET');
+
+  test('it sets http.status_text from the fetch response and keeps the app hook', () => {
+    const appHook = vi.fn((span: Span) => span.setAttribute('app.hook', true));
+    const fetch = new FetchInstrumentation({
+      enabled: false,
+      applyCustomAttributesOnSpan: appHook,
+    });
+    restoreLegacyStatusText([fetch]);
+
+    const span = startSpan();
+    const response = new Response(null, { status: 503, statusText: 'Busy' });
+    fetch.getConfig().applyCustomAttributesOnSpan?.(span, {}, response);
+    span.end();
+
+    expect(appHook).toHaveBeenCalledWith(span, {}, response);
+    expect(exporter.getFinishedSpans()[0].attributes).toMatchObject({
+      'app.hook': true,
+      'http.status_text': 'Busy',
+    });
+  });
+
+  test('it uses the error message when fetch fails', () => {
+    const fetch = new FetchInstrumentation({ enabled: false });
+    restoreLegacyStatusText([fetch]);
+
+    const span = startSpan();
+    fetch
+      .getConfig()
+      .applyCustomAttributesOnSpan?.(
+        span,
+        {},
+        new TypeError('Failed to fetch'),
+      );
+    span.end();
+
+    expect(exporter.getFinishedSpans()[0].attributes['http.status_text']).toBe(
+      'Failed to fetch',
+    );
+  });
+
+  test('it sets http.status_text from the XHR', () => {
+    const xhr = new XMLHttpRequestInstrumentation({ enabled: false });
+    restoreLegacyStatusText([[xhr]]);
+
+    const span = startSpan();
+    const request = { status: 404, statusText: 'Not Found' };
+    xhr
+      .getConfig()
+      .applyCustomAttributesOnSpan?.(span, request as XMLHttpRequest);
+    span.end();
+
+    expect(exporter.getFinishedSpans()[0].attributes['http.status_text']).toBe(
+      'Not Found',
+    );
   });
 });

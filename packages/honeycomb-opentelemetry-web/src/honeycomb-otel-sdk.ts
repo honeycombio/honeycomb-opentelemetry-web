@@ -15,10 +15,14 @@ import {
 import { configureSpanProcessors } from './configure-span-processors';
 import { configureResourceTiming } from './configure-resource-timing';
 import { configureResourceAttributes } from './configure-resource-attributes';
+import { restoreLegacyStatusText } from './legacy-semconv-span-processor';
 
 export class HoneycombWebSDK extends WebSDK {
   constructor(options?: HoneycombOptions) {
     const instrumentations = [...(options?.instrumentations || [])];
+    if (!options?.disableLegacySemconvAttributes) {
+      restoreLegacyStatusText(instrumentations);
+    }
     // Automatically include web vitals instrumentation unless explicitly set to false
     if (options?.webVitalsInstrumentationConfig?.enabled !== false) {
       instrumentations.push(
