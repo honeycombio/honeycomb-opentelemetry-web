@@ -1,5 +1,24 @@
 # honeycomb-opentelemetry-web changelog
 
+## Unreleased
+
+### 💥 Breaking Changes
+
+> [!WARNING]
+> **Logs emitted through `@opentelemetry/api-logs` are silently dropped after this upgrade.** OpenTelemetry JS SDK 3.x moved the logs API into `@opentelemetry/api` 1.10 and registers the logger provider there. `@opentelemetry/api-logs` reads a separate global, so its `logs.getLogger(...)` returns a no-op logger: no error, no warning, and no data.
+>
+> The two APIs are compatible, so the fix is the import path:
+>
+> ```js
+> // before
+> import { logs, SeverityNumber } from '@opentelemetry/api-logs';
+>
+> // after
+> import { logs, SeverityNumber } from '@opentelemetry/api';
+> ```
+>
+> Then remove `@opentelemetry/api-logs` from your dependencies. In TypeScript, replace the `LogBody` and `AnyValueMap` types with `AnyValue`, and `LogAttributes` with `Attributes`. See the [OpenTelemetry JS 3.x migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md#-opentelemetryapi-logs-package-removed).
+
 ## v1.5.1 - 2026-09-14
 
 - fix: resolve non-browser environments to an inert build (#676) | @wolfgangcodes
