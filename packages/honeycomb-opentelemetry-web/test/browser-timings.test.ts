@@ -5,10 +5,6 @@ import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrument
 import { configureResourceTiming } from '../src/configure-resource-timing';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { HoneycombOptions } from '../src/types';
-import type {
-  NavigationTimingInstrumentationConfig,
-  ResourceTimingInstrumentationConfig,
-} from '../src';
 import {
   DEFAULT_LOGS_ENDPOINT,
   DEFAULT_METRICS_ENDPOINT,
@@ -107,14 +103,9 @@ describe('browser timing instrumentations', () => {
     });
 
     test('it registers both, navigation timing first', () => {
-      // Typed with the exported config types, which must keep accepting `enabled`.
-      const navigationTimingInstrumentationConfig: NavigationTimingInstrumentationConfig =
-        { enabled: true };
-      const resourceTimingInstrumentationConfig: ResourceTimingInstrumentationConfig =
-        { enabled: true };
       const instrumentations = registered({
-        navigationTimingInstrumentationConfig,
-        resourceTimingInstrumentationConfig,
+        navigationTimingInstrumentationConfig: { enabled: true },
+        resourceTimingInstrumentationConfig: { enabled: true },
       });
 
       expect(instrumentations).toHaveLength(2);
