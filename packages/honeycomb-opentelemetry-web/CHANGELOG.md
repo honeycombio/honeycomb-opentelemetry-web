@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### 💥 Breaking Changes
+### ⚠️ Upgrade Notes
 
 > [!WARNING]
 > **Logs emitted through `@opentelemetry/api-logs` are silently dropped after this upgrade.** OpenTelemetry JS SDK 3.x moved the logs API into `@opentelemetry/api` 1.10 and registers the logger provider there. `@opentelemetry/api-logs` reads a separate global, so its `logs.getLogger(...)` returns a no-op logger: no error, no warning, and no data.
@@ -150,7 +150,7 @@
 
 ## v0.18.0 [beta] - 2025-05-20
 
-### 💥 Breaking Changes
+### ⚠️ Upgrade Notes
 
 - **chore: Upgrade to web-vitals 5.0.0 (#534)** removes support for FID since it has been removed from `web-vitals@5.0.0`. For the full set of upstream changes see changelog [here](https://github.com/GoogleChrome/web-vitals/blob/main/CHANGELOG.md#v500-2025-05-07)
 
