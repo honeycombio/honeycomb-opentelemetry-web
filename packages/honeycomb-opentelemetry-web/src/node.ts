@@ -66,7 +66,6 @@ export class WebSDK {
 export class HoneycombWebSDK extends WebSDK {}
 
 export class WebVitalsInstrumentation extends InertInstrumentation {}
-export class GlobalErrorsInstrumentation extends InertInstrumentation {}
 export class UserInteractionInstrumentation extends InertInstrumentation {}
 
 export class BaggageSpanProcessor {
@@ -86,6 +85,4 @@ export class BaggageSpanProcessor {
 export const recordException: (
   error?: unknown,
   attributes?: unknown,
-  tracer?: unknown,
-  applyCustomAttributesOnSpan?: unknown,
 ) => void = () => {};

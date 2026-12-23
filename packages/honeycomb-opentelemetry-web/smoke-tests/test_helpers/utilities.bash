@@ -18,6 +18,18 @@ log_bodies_for() {
 	logs_from_scope_named $1 | jq '.body.stringValue'
 }
 
+# Log event names for a given scope
+# Arguments: $1 - scope name
+log_event_names_for() {
+	logs_from_scope_named $1 | jq '.eventName'
+}
+
+# Log record attributes for a given scope
+# Arguments: $1 - scope name
+log_attributes_for() {
+	logs_from_scope_named $1 | jq ".attributes[]"
+}
+
 # Attributes for a given scope
 # Arguments: $1 - scope name
 span_attributes_for() {

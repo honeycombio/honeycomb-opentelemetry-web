@@ -4,7 +4,7 @@ import { configureDebug } from './honeycomb-debug';
 import { configureSampler } from './deterministic-sampler';
 import { validateOptionsWarnings } from './validate-options';
 import { WebVitalsInstrumentation } from './web-vitals-autoinstrumentation';
-import { GlobalErrorsInstrumentation } from './global-errors-autoinstrumentation';
+import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { NavigationTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
 import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 import {
@@ -25,12 +25,10 @@ export class HoneycombWebSDK extends WebSDK {
         new WebVitalsInstrumentation(options?.webVitalsInstrumentationConfig),
       );
     }
-    // Automatically include global errors instrumentation unless explicitly set to false
+    // Automatically include errors instrumentation unless explicitly set to false
     if (options?.globalErrorsInstrumentationConfig?.enabled !== false) {
       instrumentations.push(
-        new GlobalErrorsInstrumentation(
-          options?.globalErrorsInstrumentationConfig,
-        ),
+        new ErrorsInstrumentation(options?.globalErrorsInstrumentationConfig),
       );
     }
     // Include navigation timing instrumentation only when explicitly set to true

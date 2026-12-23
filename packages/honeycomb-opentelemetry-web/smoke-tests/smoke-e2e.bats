@@ -7,6 +7,7 @@ DOCUMENT_LOAD_SCOPE="@opentelemetry/instrumentation-document-load"
 WEB_VITALS_SCOPE="@honeycombio/instrumentation-web-vitals"
 FETCH_SCOPE="@opentelemetry/instrumentation-fetch"
 XHR_SCOPE="@opentelemetry/instrumentation-xml-http-request"
+ERRORS_SCOPE="@opentelemetry/browser-instrumentation/errors"
 
 CUSTOM_TRACER_NAME="click-tracer"
 
@@ -136,6 +137,16 @@ teardown_file() {
 @test "Auto instrumentation produces web vitals spans" {
   result=$(span_names_for ${WEB_VITALS_SCOPE})
   assert_not_empty "$result"
+}
+
+@test "Errors instrumentation emits an exception log event for an uncaught error" {
+  result=$(log_event_names_for ${ERRORS_SCOPE})
+  assert_equal "$result" '"exception"'
+
+  attrs=$(log_attributes_for ${ERRORS_SCOPE})
+  assert_equal "$(echo "$attrs" | jq -r 'select(.key == "exception.type").value.stringValue')" 'TypeError'
+  assert_equal "$(echo "$attrs" | jq -r 'select(.key == "exception.message").value.stringValue')" 'This is an uncaught error.'
+  assert_not_empty "$(echo "$attrs" | jq -r 'select(.key == "exception.stacktrace").value.stringValue')"
 }
 
 ## tests for metrics ##

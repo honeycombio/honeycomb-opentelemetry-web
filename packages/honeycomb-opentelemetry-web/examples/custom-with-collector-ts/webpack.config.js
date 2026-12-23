@@ -41,6 +41,8 @@ export default {
     hot: true,
     compress: true,
     host: '0.0.0.0',
+    // The error button throws on purpose, and the overlay would cover the page.
+    client: { overlay: { runtimeErrors: false } },
   },
   devtool: 'eval-source-map',
 };

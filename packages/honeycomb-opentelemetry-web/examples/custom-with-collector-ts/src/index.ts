@@ -81,6 +81,14 @@ const logButton = () => {
   };
 };
 
+const errorButton = () => {
+  const button = document.getElementById('button-error') as HTMLButtonElement;
+
+  button.onclick = () => {
+    throw new TypeError('This is an uncaught error.');
+  };
+};
+
 const flushButton = (flush: () => void) => {
   const button = document.getElementById('button-flush') as HTMLButtonElement;
 
@@ -136,6 +144,7 @@ const main = () => {
   trackButton(onClick);
   metricButton();
   logButton();
+  errorButton();
   flushButton(() => {
     sdk.forceFlush().catch((e) => console.error(e));
   });

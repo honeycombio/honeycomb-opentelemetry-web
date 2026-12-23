@@ -13,15 +13,13 @@ export { WebSDK } from './base-otel-sdk';
 export { HoneycombWebSDK } from './honeycomb-otel-sdk';
 export { WebVitalsInstrumentation } from './web-vitals-autoinstrumentation';
 export type { WebVitalsInstrumentationConfig } from './web-vitals-autoinstrumentation';
-export {
-  GlobalErrorsInstrumentation,
-  recordException,
-} from './global-errors-autoinstrumentation';
+export { recordException } from './record-exception';
 export { BaggageSpanProcessor } from './baggage-span-processor';
 /* Navigation and resource timing come from upstream's browser instrumentation.
  * Re-exported so callers can type their config without depending on it directly. */
 export type { NavigationTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
 export type { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
+export type { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
 export type {
   WebSDKConfiguration,
   HoneycombOptions,

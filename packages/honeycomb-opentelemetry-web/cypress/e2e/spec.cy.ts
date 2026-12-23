@@ -12,6 +12,10 @@ describe('Smoke Tests', () => {
     cy.get('[data-cy="button-metric"]').click();
     cy.get('[data-cy="button-log"]').should('be.visible');
     cy.get('[data-cy="button-log"]').click();
+    // The error button throws on purpose; the SDK, not Cypress, should handle it.
+    cy.on('uncaught:exception', () => false);
+    cy.get('[data-cy="button-error"]').should('be.visible');
+    cy.get('[data-cy="button-error"]').click();
     cy.get('[data-cy="dad-joke-button-fetch"]').should('be.visible');
     cy.get('[data-cy="dad-joke-button-fetch"]').click();
     cy.get('[data-cy="dad-joke-button-xhr"]').should('be.visible');

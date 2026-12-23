@@ -36,7 +36,7 @@ import { PushMetricExporter } from '@opentelemetry/sdk-metrics';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
 import { WebVitalsInstrumentationConfig } from './web-vitals-autoinstrumentation';
-import { GlobalErrorsInstrumentationConfig } from './global-errors-autoinstrumentation';
+import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 
 export interface WebSDKConfiguration {
@@ -243,7 +243,14 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
 
   /** Config options for web vitals instrumentation. Enabled by default. */
   webVitalsInstrumentationConfig?: WebVitalsInstrumentationConfig;
-  globalErrorsInstrumentationConfig?: GlobalErrorsInstrumentationConfig;
+  /**
+   * Config options for errors instrumentation. Enabled by default.
+   *
+   * Emits an `exception` log event for each error or unhandled rejection that reaches the window.
+   */
+  globalErrorsInstrumentationConfig?: ErrorsInstrumentationConfig & {
+    enabled?: boolean;
+  };
 
   /**
    * Config options for navigation timing instrumentation. Disabled by default;
