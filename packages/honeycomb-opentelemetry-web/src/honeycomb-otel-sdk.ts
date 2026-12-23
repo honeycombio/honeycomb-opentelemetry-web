@@ -1,4 +1,8 @@
-import { WebSDK } from './base-otel-sdk';
+import type { Instrumentation } from '@opentelemetry/browser-api';
+import { startBrowserSdk, type WebSdk } from '@opentelemetry/browser-sdk';
+import { browserDetector } from '@opentelemetry/opentelemetry-browser-detector';
+import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
 import { HoneycombOptions } from './types';
 import { configureDebug } from './honeycomb-debug';
 import { configureSampler } from './deterministic-sampler';
@@ -19,7 +23,15 @@ import { configureSpanProcessors } from './configure-span-processors';
 import { configureResourceTiming } from './configure-resource-timing';
 import { configureResourceAttributes } from './configure-resource-attributes';
 
-export class HoneycombWebSDK extends WebSDK {
+/**
+ * Configures and starts the OpenTelemetry Browser SDK
+ * (`@opentelemetry/browser-sdk`) to send traces and logs to Honeycomb.
+ */
+export class HoneycombWebSDK {
+  private _options?: HoneycombOptions;
+  private _instrumentations: Instrumentation[];
+  private _sdk?: WebSdk;
+
   constructor(options?: HoneycombOptions) {
     const instrumentations = [...(options?.instrumentations || [])];
     // Automatically include web vitals instrumentation unless explicitly set to false
@@ -66,20 +78,75 @@ export class HoneycombWebSDK extends WebSDK {
       );
     }
 
-    super({
-      ...options,
-      instrumentations,
-      resource: configureResourceAttributes(options),
-      sampler: configureSampler(options),
-      spanProcessors: configureSpanProcessors(options),
-      traceExporter: configureTraceExporters(options),
-      logExporters: configureLogExporters(options),
-    });
+    this._options = options;
+    this._instrumentations = instrumentations;
 
     validateOptionsWarnings(options);
 
     if (options?.debug) {
       configureDebug(options);
     }
+  }
+
+  /**
+   * Starts the SDK: registers the global tracer and logger providers,
+   * propagator and context manager, then enables the instrumentations.
+   * Calling it again does nothing.
+   */
+  public start(): void {
+    if (this._sdk) {
+      return;
+    }
+    const options = this._options;
+
+    const spanProcessors = [
+      ...(options?.spanProcessor ? [options.spanProcessor] : []),
+      ...configureSpanProcessors(options),
+      new BatchSpanProcessor({ exporter: configureTraceExporters(options) }),
+    ];
+    const logRecordProcessors = [
+      ...(options?.logRecordProcessors ?? []),
+      ...configureLogExporters(options).map(
+        (exporter) => new BatchLogRecordProcessor({ exporter }),
+      ),
+    ];
+
+    this._sdk = startBrowserSdk({
+      // Upstream registers a console diag logger unless one is set. Keep the
+      // console quiet unless the caller opts in with `debug` or `diag.setLogger`.
+      logLevel: 'NONE',
+      serviceName: options?.serviceName,
+      serviceVersion: options?.serviceVersion,
+      resourceAttributes: configureResourceAttributes(options).attributes,
+      resourceDetectors:
+        options?.autoDetectResources === false
+          ? []
+          : (options?.resourceDetectors ?? [browserDetector]),
+      instrumentations: this._instrumentations,
+      traces: {
+        processors: spanProcessors,
+        sampler: configureSampler(options),
+        spanLimits: options?.spanLimits,
+        contextManager: options?.contextManager,
+        propagators: options?.textMapPropagator
+          ? [options.textMapPropagator]
+          : undefined,
+      },
+      // Upstream refuses to start a signal that has no processors.
+      logs: logRecordProcessors.length
+        ? { processors: logRecordProcessors }
+        : undefined,
+    });
+  }
+
+  /* Experimental getter method: not part of the upstream SDK's API.
+   * Returns an empty object until start() runs. */
+  public getResourceAttributes() {
+    return this._sdk?.resource?.attributes ?? {};
+  }
+
+  /** Disables the instrumentations and flushes and shuts down the providers. */
+  public shutdown(): Promise<void> {
+    return this._sdk?.shutdown() ?? Promise.resolve();
   }
 }

@@ -1,7 +1,6 @@
 /* The jsdom URL these assertions depend on is set in vitest.config.ts. */
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { WebSDK } from '../src/base-otel-sdk';
 import { VERSION } from '../src/version';
 import { HoneycombOptions } from '../src/types';
 import {
@@ -22,31 +21,35 @@ import {
   ATTR_TELEMETRY_SDK_VERSION,
 } from '@opentelemetry/semantic-conventions';
 
-test('it should extend the OTel WebSDK', () => {
-  const honeycomb = new HoneycombWebSDK();
-  expect(honeycomb).toBeInstanceOf(WebSDK);
-});
+/* The SDK builds its resource on start, so each read starts and stops one. */
+const resourceAttributesOf = async (config?: HoneycombOptions) => {
+  const honeycomb = new HoneycombWebSDK({
+    disableDefaultTraceExporter: true,
+    disableDefaultLogExporter: true,
+    ...config,
+  });
+  honeycomb.start();
+  const attributes = honeycomb.getResourceAttributes();
+  await honeycomb.shutdown();
+  trace.disable();
+  return attributes;
+};
 
-/* These tests rely on `getResourceAttributes`, a method not
- * currently available in the proposed upstream version of
- * the base-otel-sdk. */
 describe('resource config', () => {
-  test('it should merge resources from the configuration', () => {
+  test('it should merge resources from the configuration', async () => {
     const config = {
       resource: resourceFromAttributes({
         myTestAttr: 'my-test-attr',
       }),
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['honeycomb.distro.version']).toEqual(VERSION);
     expect(attributes['honeycomb.distro.runtime_version']).toEqual('browser');
     expect(attributes.myTestAttr).toEqual('my-test-attr');
   });
 
-  test('it should include resourceAttributes from the configuration', () => {
+  test('it should include resourceAttributes from the configuration', async () => {
     const config = {
       resource: resourceFromAttributes({
         myTestAttr: 'my-test-attr',
@@ -54,9 +57,7 @@ describe('resource config', () => {
       resourceAttributes: { jumpingJacks: 25, marbles: 52 },
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['honeycomb.distro.version']).toEqual(VERSION);
     expect(attributes['honeycomb.distro.runtime_version']).toEqual('browser');
     expect(attributes.myTestAttr).toEqual('my-test-attr');
@@ -64,10 +65,8 @@ describe('resource config', () => {
     expect(attributes.marbles).toEqual(52);
   });
 
-  test('it should include attributes from the default resource', () => {
-    const honeycomb = new HoneycombWebSDK({});
-
-    const resourceAttributes = honeycomb.getResourceAttributes();
+  test('it should include attributes from the default resource', async () => {
+    const resourceAttributes = await resourceAttributesOf({});
     expect(resourceAttributes[ATTR_TELEMETRY_SDK_LANGUAGE]).toBeDefined();
     expect(resourceAttributes[ATTR_TELEMETRY_SDK_NAME]).toEqual(
       'opentelemetry',
@@ -77,24 +76,21 @@ describe('resource config', () => {
 });
 
 describe('entry page configuration', () => {
-  test('includes entry page attributes by default', () => {
-    const honeycomb = new HoneycombWebSDK();
-    const attributes = honeycomb.getResourceAttributes();
+  test('includes entry page attributes by default', async () => {
+    const attributes = await resourceAttributesOf();
     expect(attributes['entry_page.path']).toEqual('/some-page');
   });
 
-  test('does not include entry page attributes when `config.entryPageAttributes` is false', () => {
+  test('does not include entry page attributes when `config.entryPageAttributes` is false', async () => {
     const config: HoneycombOptions = {
       entryPageAttributes: false,
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['entry_page.path']).toBeUndefined();
   });
 
-  test('it respects custom config options', () => {
+  test('it respects custom config options', async () => {
     const config: HoneycombOptions = {
       entryPageAttributes: {
         url: true,
@@ -102,9 +98,7 @@ describe('entry page configuration', () => {
       },
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['entry_page.url']).toEqual(
       'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
     );
@@ -247,20 +241,17 @@ describe('span processor config', () => {
 });
 
 describe('disabling browser attributes', () => {
-  test('includes browser attributes by default', () => {
-    const honeycomb = new HoneycombWebSDK();
-    const attributes = honeycomb.getResourceAttributes();
+  test('includes browser attributes by default', async () => {
+    const attributes = await resourceAttributesOf();
     expect(attributes['browser.name']).toEqual('WebKit');
   });
 
-  test('does not include browser attributes when `config.disableBrowserAttributes` is false', () => {
+  test('does not include browser attributes when `config.disableBrowserAttributes` is false', async () => {
     const config: HoneycombOptions = {
       disableBrowserAttributes: true,
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['browser.name']).toBeUndefined();
     expect(attributes['entry_page.path']).toBeUndefined();
   });

@@ -33,7 +33,7 @@ function logInertUsage(what: string) {
   );
 }
 
-export class WebSDK {
+export class HoneycombWebSDK {
   constructor(options?: unknown) {
     void options;
     logInertUsage(new.target.name);
@@ -43,8 +43,6 @@ export class WebSDK {
     return Promise.resolve();
   }
 }
-
-export class HoneycombWebSDK extends WebSDK {}
 
 export class BaggageSpanProcessor {
   onStart: (span?: unknown, context?: unknown) => void = () => {};

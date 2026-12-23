@@ -107,12 +107,11 @@ teardown_file() {
   assert_equal "$result" '"GET"'
 }
 
-# The flush click can land after the last export, so only the first five are asserted.
 @test "User action instrumentation emits a click log event per button click" {
   result=$(log_event_names_for ${USER_ACTION_SCOPE} | uniq)
   assert_equal "$result" '"browser.user_action.click"'
 
-  selectors=$(log_attributes_for ${USER_ACTION_SCOPE} | jq -r 'select(.key == "browser.css_selector").value.stringValue' | head -5 | tr '\n' ' ')
+  selectors=$(log_attributes_for ${USER_ACTION_SCOPE} | jq -r 'select(.key == "browser.css_selector").value.stringValue' | tr '\n' ' ')
   assert_equal "$selectors" '#button-trace #button-log #button-error #loadDadJokeFetch #loadDadJokeXHR '
 }
 

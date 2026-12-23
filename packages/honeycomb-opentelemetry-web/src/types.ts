@@ -1,5 +1,3 @@
-// Once it is released as a package, this distro will depend directly on the upstream package.
-// https://github.com/open-telemetry/opentelemetry-js/pull/4325
 /*
  * Copyright The OpenTelemetry Authors
  *
@@ -18,15 +16,13 @@
 
 import type { ContextManager, DiagLogLevel } from '@opentelemetry/api';
 import { TextMapPropagator } from '@opentelemetry/api';
-import { Instrumentation } from '@opentelemetry/instrumentation';
-import type { Instrumentation as BrowserInstrumentation } from '@opentelemetry/browser-api';
+import type { Instrumentation } from '@opentelemetry/browser-api';
 import {
   DetectedResourceAttributes,
   Resource,
   ResourceDetector,
 } from '@opentelemetry/resources';
 import {
-  IdGenerator,
   Sampler,
   SpanExporter,
   SpanLimits,
@@ -45,9 +41,7 @@ export interface WebSDKConfiguration {
   autoDetectResources: boolean;
   contextManager: ContextManager;
   textMapPropagator: TextMapPropagator;
-  instrumentations: (
-    Instrumentation | Instrumentation[] | BrowserInstrumentation
-  )[];
+  instrumentations: Instrumentation[];
   resource: Resource;
   resourceDetectors: Array<ResourceDetector>;
   sampler: Sampler;
@@ -61,7 +55,6 @@ export interface WebSDKConfiguration {
   disableDefaultLogExporter?: boolean;
   traceExporter: SpanExporter;
   spanLimits: SpanLimits;
-  idGenerator: IdGenerator;
   logExporters: LogRecordExporter[];
   logRecordProcessors?: LogRecordProcessor[];
 }

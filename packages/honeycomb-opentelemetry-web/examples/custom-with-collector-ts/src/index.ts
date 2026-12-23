@@ -80,12 +80,6 @@ const errorButton = () => {
   };
 };
 
-const flushButton = (flush: () => void) => {
-  const button = document.getElementById('button-flush') as HTMLButtonElement;
-
-  button.onclick = flush;
-};
-
 const setupFetchCall = () => {
   document.getElementById('loadDadJokeFetch')!.onclick = () => {
     fetch('https://icanhazdadjoke.com/', {
@@ -131,13 +125,10 @@ const setupXHRCall = () => {
 };
 
 const main = () => {
-  const sdk = tracing();
+  tracing();
   trackButton(onClick);
   logButton();
   errorButton();
-  flushButton(() => {
-    sdk.forceFlush().catch((e) => console.error(e));
-  });
   setupFetchCall();
   setupXHRCall();
 };

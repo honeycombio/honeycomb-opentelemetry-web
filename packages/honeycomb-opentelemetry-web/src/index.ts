@@ -9,7 +9,6 @@
  * - Bundle analysis: Easier to track which exports contribute to bundle size
  */
 
-export { WebSDK } from './base-otel-sdk';
 export { HoneycombWebSDK } from './honeycomb-otel-sdk';
 export { recordException } from './record-exception';
 export { BaggageSpanProcessor } from './baggage-span-processor';

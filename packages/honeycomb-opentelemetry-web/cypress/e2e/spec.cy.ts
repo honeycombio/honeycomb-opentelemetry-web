@@ -20,8 +20,14 @@ describe('Smoke Tests', () => {
     cy.get('[data-cy="dad-joke-button-xhr"]').click();
     // we need to wait to let the request complete and allow time for spans to be sent
     cy.wait(5000);
-    cy.get('[data-cy="button-flush"]').should('be.visible');
-    cy.get('[data-cy="button-flush"]').click();
+    // The SDK flushes its batches when the page is hidden.
+    cy.document().then((doc) => {
+      Object.defineProperty(doc, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      doc.dispatchEvent(new Event('visibilitychange'));
+    });
   });
   it('initializes the OpenTelemetry API and logs honeycomb config with debug enabled', () => {
     cy.get('@consoleDebug')
