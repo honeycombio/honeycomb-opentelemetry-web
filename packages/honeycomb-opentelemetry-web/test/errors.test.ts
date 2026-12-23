@@ -71,9 +71,13 @@ describe('errors', () => {
 
   test('`enabled: false` stops exception events', () => {
     startSdk({ globalErrorsInstrumentationConfig: { enabled: false } });
+    // With no instrumentation listening, jsdom reports an unhandled error event as uncaught.
+    const handle = (event: Event) => event.preventDefault();
+    window.addEventListener('error', handle);
 
     dispatchError(new Error('Something happened'));
 
+    window.removeEventListener('error', handle);
     expect(exporter.getFinishedLogRecords()).toHaveLength(0);
   });
 
