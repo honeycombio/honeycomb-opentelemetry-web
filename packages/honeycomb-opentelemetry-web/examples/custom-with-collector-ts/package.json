@@ -15,7 +15,8 @@
   "dependencies": {
     "@honeycombio/opentelemetry-web": "file:../../",
     "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/browser-instrumentation": "^0.15.0"
+    "@opentelemetry/browser-instrumentation": "^0.15.0",
+    "@opentelemetry/browser-sdk": "^0.11.0"
   },
   "devDependencies": {
     "html-webpack-plugin": "^5.6.8",

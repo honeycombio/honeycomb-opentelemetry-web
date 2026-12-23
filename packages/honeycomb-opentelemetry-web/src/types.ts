@@ -29,6 +29,7 @@ import {
   SpanProcessor,
 } from '@opentelemetry/sdk-trace';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
+import type { DocumentProvider } from '@opentelemetry/browser-sdk/document';
 import type { SessionProvider } from '@opentelemetry/browser-sdk/session';
 import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
@@ -269,4 +270,10 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * `@opentelemetry/browser-sdk/session` with your own timeouts or store. Defaults to a session
    * kept in localStorage that ends after 30 minutes of inactivity or 4 hours. */
   sessionProvider?: SessionProvider;
+
+  /** Provide `browser.document.url.full` for every span and log record, such as
+   * `createLocationDocumentProvider({ sanitizeUrl })` from `@opentelemetry/browser-sdk/document`
+   * to redact the URL. Defaults to the unmodified `location.href`. Ignored when
+   * `disableBrowserAttributes` is true. */
+  documentProvider?: DocumentProvider;
 }

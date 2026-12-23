@@ -117,7 +117,7 @@ export class HoneycombWebSDK {
 
     const documentProvider = options?.disableBrowserAttributes
       ? undefined
-      : createLocationDocumentProvider();
+      : (options?.documentProvider ?? createLocationDocumentProvider());
 
     // Session and document processors run first so the exporters see their attributes.
     const spanProcessors = [

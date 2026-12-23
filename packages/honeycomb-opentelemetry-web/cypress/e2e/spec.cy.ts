@@ -1,6 +1,6 @@
 describe('Smoke Tests', () => {
   beforeEach(() => {
-    cy.visit('index.html', {
+    cy.visit('index.html?token=secret', {
       onBeforeLoad(win) {
         cy.stub(win.console, 'debug').as('consoleDebug');
         cy.spy(win.console, 'log').as('consoleLog');

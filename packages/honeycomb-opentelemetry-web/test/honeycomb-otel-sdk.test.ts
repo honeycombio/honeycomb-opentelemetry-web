@@ -3,7 +3,13 @@ import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { VERSION } from '../src/version';
 import { HoneycombOptions } from '../src/types';
+import { createLocationDocumentProvider } from '@opentelemetry/browser-sdk/document';
 import {
+  InMemoryLogRecordExporter,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
+import {
+  logs,
   propagation,
   ROOT_CONTEXT,
   Span,
@@ -240,5 +246,42 @@ describe('disabling browser attributes', () => {
 
     await honeycomb.shutdown();
     trace.disable();
+  });
+});
+
+describe('document provider', () => {
+  test('a documentProvider option sets the URL on spans and logs', async () => {
+    const spans = new InMemorySpanExporter();
+    const records = new InMemoryLogRecordExporter();
+    const honeycomb = new HoneycombWebSDK({
+      skipOptionsValidation: true,
+      disableDefaultTraceExporter: true,
+      disableDefaultLogExporter: true,
+      spanProcessors: [new SimpleSpanProcessor({ exporter: spans })],
+      logRecordProcessors: [
+        new SimpleLogRecordProcessor({ exporter: records }),
+      ],
+      documentProvider: createLocationDocumentProvider({
+        sanitizeUrl: (url) => url.split('?')[0],
+      }),
+    });
+    honeycomb.start();
+
+    trace.getTracer('document-provider-testing').startSpan('span').end();
+    logs.getLogger('document-provider-testing').emit({ body: 'log' });
+
+    const expected = 'http://something-something.com/some-page';
+    expect(
+      spans.getFinishedSpans()[0].attributes['browser.document.url.full'],
+    ).toEqual(expected);
+    expect(
+      records.getFinishedLogRecords()[0].attributes[
+        'browser.document.url.full'
+      ],
+    ).toEqual(expected);
+
+    await honeycomb.shutdown();
+    trace.disable();
+    logs.disable();
   });
 });

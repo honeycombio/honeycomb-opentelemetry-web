@@ -71,7 +71,8 @@ teardown_file() {
   assert_equal "$language" '"en-US"'
 }
 
-@test "Every span and log record carries the page URL" {
+# Cypress visits index.html?token=secret; the example's sanitizeUrl drops the query.
+@test "Every span and log record carries the sanitized page URL" {
   span_urls=$(spans_received | jq -r '.scopeSpans[].spans[] | ([.attributes[]? | select(.key == "browser.document.url.full").value.stringValue] | first // "missing")' | sort -u)
   assert_equal "$span_urls" 'http://localhost:1234/index.html'
   log_urls=$(logs_received | jq -r '.scopeLogs[].logRecords[] | ([.attributes[]? | select(.key == "browser.document.url.full").value.stringValue] | first // "missing")' | sort -u)

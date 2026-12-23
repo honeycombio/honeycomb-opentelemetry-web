@@ -1,5 +1,6 @@
 import { context, logs, propagation, trace } from '@opentelemetry/api';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
+import { createLocationDocumentProvider } from '@opentelemetry/browser-sdk/document';
 import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
 import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
@@ -16,6 +17,10 @@ const tracing = (): HoneycombWebSDK => {
     skipOptionsValidation: true,
     resourceAttributes: { 'app.environment': 'development' },
     consoleInstrumentationConfig: { enabled: true, logMethods: ['log'] },
+    // Keep query strings, which can hold tokens, out of browser.document.url.full.
+    documentProvider: createLocationDocumentProvider({
+      sanitizeUrl: (url) => url.split('?')[0],
+    }),
     instrumentations: [
       // add auto-instrumentation
       new DocumentLoadInstrumentation(),
