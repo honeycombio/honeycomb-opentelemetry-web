@@ -71,15 +71,11 @@ teardown_file() {
   assert_equal "$language" '"en-US"'
 }
 
-@test "SDK telemetry includes entry_page attributes" {
-  url=$(resource_attributes_received | jq "select(.key == \"entry_page.url\").value.stringValue" | uniq)
-  assert_not_empty "$url"
-
-  path=$(resource_attributes_received | jq "select(.key == \"entry_page.path\").value.boolValue" | uniq)
-  assert_not_empty "$path"
-
-  hostname=$(resource_attributes_received | jq "select(.key == \"entry_page.hostname\").value.stringValue" | uniq)
-  assert_not_empty "$hostname"
+@test "Every span and log record carries the page URL" {
+  span_urls=$(spans_received | jq -r '.scopeSpans[].spans[] | ([.attributes[]? | select(.key == "browser.document.url.full").value.stringValue] | first // "missing")' | sort -u)
+  assert_equal "$span_urls" 'http://localhost:1234/index.html'
+  log_urls=$(logs_received | jq -r '.scopeLogs[].logRecords[] | ([.attributes[]? | select(.key == "browser.document.url.full").value.stringValue] | first // "missing")' | sort -u)
+  assert_equal "$log_urls" 'http://localhost:1234/index.html'
 }
 
 @test "SDK telemetry includes SampleRate key on spans" {

@@ -172,7 +172,7 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Additional attributes, will be included as fields on all data */
   resourceAttributes?: DetectedResourceAttributes;
 
-  /** Prevents attaching automatically-derived browser-derived attributes to signals. */
+  /** Stops adding `browser.document.url.full`, the page URL, to spans and log records. */
   disableBrowserAttributes?: boolean;
 
   /** The local visualizations flag enables logging Honeycomb URLs for completed traces. Do not use in production.
@@ -185,23 +185,6 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * Defaults to 'false'.
    */
   skipOptionsValidation?: boolean;
-
-  /** Configuration for entry page attributes: set to false to disable entirely, or pass in a custom config
-   * to fine-tune the included attributes.
-   *
-   * Defaults to
-   * ```
-   * {
-   *  path: true,
-   *  hash: true,
-   *  hostname: true,
-   *  referrer: true,
-   *  url: false,
-   *  search: false
-   * }
-   * ```
-   */
-  entryPageAttributes?: false | EntryPageConfig;
 
   /**
    * Config options for web vitals instrumentation. Enabled by default.
@@ -287,33 +270,3 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * kept in localStorage that ends after 30 minutes of inactivity or 4 hours. */
   sessionProvider?: SessionProvider;
 }
-
-/* Configure which fields to include in the `entry_page` resource attributes. By default,
- * does not include attributes that could expose search params (url, search) */
-export type EntryPageConfig = {
-  /** Include the path: '/working-with-your-data/overview/'
-   * Defaults to 'true' */
-  path?: boolean;
-
-  /** Include the hash: '#view-events'
-   * Defaults to 'true' */
-  hash?: boolean;
-
-  /** Include the hostname: 'docs.honeycomb.io'
-   * Defaults to 'true' */
-  hostname?: boolean;
-
-  /** Include the document.referrer: 'https://example.com/page-with-referring-link'
-   * Defaults to 'true' */
-  referrer?: boolean;
-
-  /** Include the full url.
-   * 'https://docs.honeycomb.io/working-with-your-data/overview/#view-events?page=2'
-   *
-   * Defaults to 'false' */
-  url?: boolean;
-
-  /** Include the search params: '?page=2'
-   * Defaults to 'false' */
-  search?: boolean;
-};

@@ -75,37 +75,6 @@ describe('resource config', () => {
   });
 });
 
-describe('entry page configuration', () => {
-  test('includes entry page attributes by default', async () => {
-    const attributes = await resourceAttributesOf();
-    expect(attributes['entry_page.path']).toEqual('/some-page');
-  });
-
-  test('does not include entry page attributes when `config.entryPageAttributes` is false', async () => {
-    const config: HoneycombOptions = {
-      entryPageAttributes: false,
-    };
-
-    const attributes = await resourceAttributesOf(config);
-    expect(attributes['entry_page.path']).toBeUndefined();
-  });
-
-  test('it respects custom config options', async () => {
-    const config: HoneycombOptions = {
-      entryPageAttributes: {
-        url: true,
-        path: false,
-      },
-    };
-
-    const attributes = await resourceAttributesOf(config);
-    expect(attributes['entry_page.url']).toEqual(
-      'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-    );
-    expect(attributes['entry_page.path']).toBeUndefined();
-  });
-});
-
 describe('span processor config', () => {
   class TestSpanProcessorOne implements SpanProcessor {
     onStart(span: Span): void {
@@ -179,19 +148,12 @@ describe('span processor config', () => {
     trace.disable();
   });
 
-  test('it should use the BrowserAttributesSpanProcessor', () => {
+  test('it should use the DocumentSpanProcessor', () => {
     const finishedSpans = exporter.getFinishedSpans();
     expect(finishedSpans).toHaveLength(1);
     expect(finishedSpans[0].attributes).toMatchObject({
-      'browser.width': 1024,
-      'browser.height': 768,
-      'page.hash': '#the-hash',
-      'page.hostname': 'something-something.com',
-      'page.route': '/some-page',
-      'page.search': '?search_params=yes&hello=hi',
-      'page.url':
+      'browser.document.url.full':
         'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-      'url.path': '/some-page',
     });
   });
 
@@ -241,22 +203,13 @@ describe('span processor config', () => {
 });
 
 describe('disabling browser attributes', () => {
-  test('includes browser attributes by default', async () => {
+  test('includes the browser detector attributes by default', async () => {
     const attributes = await resourceAttributesOf();
-    expect(attributes['browser.name']).toEqual('WebKit');
+    expect(attributes['user_agent.original']).toEqual(navigator.userAgent);
+    expect(attributes['browser.language']).toEqual(navigator.language);
   });
 
-  test('does not include browser attributes when `config.disableBrowserAttributes` is false', async () => {
-    const config: HoneycombOptions = {
-      disableBrowserAttributes: true,
-    };
-
-    const attributes = await resourceAttributesOf(config);
-    expect(attributes['browser.name']).toBeUndefined();
-    expect(attributes['entry_page.path']).toBeUndefined();
-  });
-
-  test('does not include browser span processor when `config.disableBrowserAttributes` is false', async () => {
+  test('does not add the document URL to spans when `config.disableBrowserAttributes` is true', async () => {
     const exporter = new InMemorySpanExporter();
 
     const config: HoneycombOptions = {
@@ -281,8 +234,9 @@ describe('disabling browser attributes', () => {
 
     const finishedSpans = exporter.getFinishedSpans();
     expect(finishedSpans).toHaveLength(1);
-    expect(finishedSpans[0].attributes['browser.width']).toBeUndefined();
-    expect(finishedSpans[0].attributes['browser.height']).toBeUndefined();
+    expect(
+      finishedSpans[0].attributes['browser.document.url.full'],
+    ).toBeUndefined();
 
     await honeycomb.shutdown();
     trace.disable();

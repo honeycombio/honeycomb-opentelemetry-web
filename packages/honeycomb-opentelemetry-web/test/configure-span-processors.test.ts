@@ -58,8 +58,8 @@ describe('configureSpanProcessors', () => {
       .getTracer('composite-span-processor-testing')
       .startSpan('A Very Important Browser Span!');
   });
-  test('Configures BaggageSpanProcessor & BrowserAttributesSpanProcessor by default', () => {
-    expect(honeycombSpanProcessors).toHaveLength(2);
+  test('Configures BaggageSpanProcessor by default', () => {
+    expect(honeycombSpanProcessors).toHaveLength(1);
 
     const bag = propagation.createBaggage({
       'app.message': { value: 'heygirl' },
@@ -79,15 +79,6 @@ describe('configureSpanProcessors', () => {
     expect(getFinishedSpans).toHaveLength(1);
     expect(getFinishedSpans[0].attributes).toMatchObject({
       'app.message': 'heygirl',
-      'browser.width': 1024,
-      'browser.height': 768,
-      'page.hash': '#the-hash',
-      'page.hostname': 'something-something.com',
-      'page.route': '/some-page',
-      'page.search': '?search_params=yes&hello=hi',
-      'page.url':
-        'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-      'url.path': '/some-page',
     });
   });
 
@@ -99,7 +90,7 @@ describe('configureSpanProcessors', () => {
       spanProcessors: [testSpanProcessorOne, testSpanProcessorTwo],
     });
 
-    expect(honeycombSpanProcessors).toHaveLength(4);
+    expect(honeycombSpanProcessors).toHaveLength(3);
 
     span = trace
       .getTracer('composite-span-processor-testing')

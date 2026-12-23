@@ -21,49 +21,8 @@ export type { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-inst
 export type { ConsoleInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/console';
 export type { NavigationInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation';
 export type { LongAnimationFrameInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
-export type {
-  WebSDKConfiguration,
-  HoneycombOptions,
-  EntryPageConfig,
-} from './types';
+export type { WebSDKConfiguration, HoneycombOptions } from './types';
 export {
-  // Browser Attributes
-  ATTR_BROWSER_HEIGHT,
-  ATTR_BROWSER_NAME,
-  ATTR_BROWSER_TOUCH_SCREEN_ENABLED,
-  ATTR_BROWSER_VERSION,
-  ATTR_BROWSER_WIDTH,
-
-  // Device Attributes
-  ATTR_DEVICE_TYPE,
-
-  // Network Attributes
-  ATTR_NETWORK_EFFECTIVE_TYPE,
-
-  // Screen Attributes
-  ATTR_SCREEN_HEIGHT,
-  ATTR_SCREEN_SIZE,
-  ATTR_SCREEN_WIDTH,
-
-  // Page Attributes
-  ATTR_PAGE_HASH,
-  ATTR_PAGE_HOSTNAME,
-  ATTR_PAGE_ROUTE,
-  ATTR_PAGE_SEARCH,
-  ATTR_PAGE_URL,
-
-  // URL Attributes
-  ATTR_URL_PATH,
-
-  // Entry Page Attributes
-  ATTR_ENTRY_PAGE_HASH,
-  ATTR_ENTRY_PAGE_HOSTNAME,
-  ATTR_ENTRY_PAGE_PATH,
-  ATTR_ENTRY_PAGE_REFERRER,
-  ATTR_ENTRY_PAGE_SEARCH,
-  ATTR_ENTRY_PAGE_URL,
-
-  // Honeycomb Distro Attributes
   ATTR_HONEYCOMB_DISTRO_RUNTIME_VERSION,
   ATTR_HONEYCOMB_DISTRO_VERSION,
 } from './semantic-attributes';

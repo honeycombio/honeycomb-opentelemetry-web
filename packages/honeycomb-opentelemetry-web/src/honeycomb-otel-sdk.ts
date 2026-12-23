@@ -1,6 +1,11 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
 import { startBrowserSdk, type WebSdk } from '@opentelemetry/browser-sdk';
-import { browserDetector } from '@opentelemetry/opentelemetry-browser-detector';
+import { browserDetector } from '@opentelemetry/browser-sdk/browser-detector';
+import {
+  createDocumentLogRecordProcessor,
+  createDocumentSpanProcessor,
+  createLocationDocumentProvider,
+} from '@opentelemetry/browser-sdk/document';
 import {
   createSessionLogRecordProcessor,
   createSessionSpanProcessor,
@@ -110,15 +115,25 @@ export class HoneycombWebSDK {
     }
     const sessionProvider = options?.sessionProvider ?? this._sessionManager!;
 
-    // Session processors run first so the exporters see session.id.
+    const documentProvider = options?.disableBrowserAttributes
+      ? undefined
+      : createLocationDocumentProvider();
+
+    // Session and document processors run first so the exporters see their attributes.
     const spanProcessors = [
       createSessionSpanProcessor(sessionProvider),
+      ...(documentProvider
+        ? [createDocumentSpanProcessor(documentProvider)]
+        : []),
       ...(options?.spanProcessor ? [options.spanProcessor] : []),
       ...configureSpanProcessors(options),
       new BatchSpanProcessor({ exporter: configureTraceExporters(options) }),
     ];
     const logRecordProcessors = [
       createSessionLogRecordProcessor(sessionProvider),
+      ...(documentProvider
+        ? [createDocumentLogRecordProcessor(documentProvider)]
+        : []),
       ...(options?.logRecordProcessors ?? []),
       ...configureLogExporters(options).map(
         (exporter) => new BatchLogRecordProcessor({ exporter }),
