@@ -16,8 +16,6 @@ exporters:
     path: /var/lib/data.json
   debug:
     verbosity: detailed
-  logging:
-    verbosity: detailed
   # otlp:
   #   endpoint: 'api.honeycomb.io:443'
   #   headers:
