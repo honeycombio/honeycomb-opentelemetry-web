@@ -104,6 +104,25 @@ teardown_file() {
   assert_equal "$(echo "$ids" | wc -l | tr -d ' ')" '1'
 }
 
+@test "Every span and log record carries the viewport, visibility, network type and entry page" {
+  for key in browser.width browser.height browser.document.visibility network.effectiveType entry_page.path; do
+    span_missing=$(spans_received | jq --arg k "$key" '.scopeSpans[].spans[] | select([.attributes[]? | select(.key == $k)] | length == 0) | .name')
+    assert_equal "$span_missing" ''
+    log_missing=$(logs_received | jq --arg k "$key" '.scopeLogs[].logRecords[] | select([.attributes[]? | select(.key == $k)] | length == 0) | .eventName')
+    assert_equal "$log_missing" ''
+  done
+
+  entry=$( (spans_received | jq -r '.scopeSpans[].spans[].attributes[]'; logs_received | jq -r '.scopeLogs[].logRecords[].attributes[]') | jq -r 'select(.key == "entry_page.path").value.stringValue' | sort -u)
+  assert_equal "$entry" '/index.html'
+}
+
+@test "SDK telemetry includes screen attributes in resource attributes" {
+  size=$(resource_attributes_received | jq -r 'select(.key == "screen.size").value.stringValue' | uniq)
+  assert_not_empty "$size"
+  touch=$(resource_attributes_received | jq -r 'select(.key == "browser.touch_screen_enabled").value.boolValue' | uniq)
+  assert_equal "$touch" 'false'
+}
+
 @test "Auto instrumentation produces fetch span" {
   result=$(span_names_for ${FETCH_SCOPE})
   assert_equal "$result" '"GET"'

@@ -6,7 +6,6 @@ import {
   LogRecordProcessor,
   SimpleLogRecordProcessor,
 } from '@opentelemetry/sdk-logs';
-import { DocumentLogRecordProcessor } from '@opentelemetry/browser-sdk/document';
 import { SessionLogRecordProcessor } from '@opentelemetry/browser-sdk/session';
 import { configureLogExporters } from '../src/composite-exporter';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
@@ -62,6 +61,8 @@ describe('logger provider config', () => {
     apiKey: 'my-api-key',
     serviceName: 'logs-pipeline-test',
     skipOptionsValidation: true,
+    // Leaves only the session processor ahead of the ones under test.
+    disableBrowserAttributes: true,
     disableDefaultTraceExporter: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
@@ -88,15 +89,14 @@ describe('logger provider config', () => {
     trace.disable();
   });
 
-  /** Reads the processors that follow the session and document processors on the globally registered logger provider. */
+  /** Reads the processors that follow the session processor on the globally registered logger provider. */
   const logRecordProcessors = (): LogRecordProcessor[] => {
     const provider = logs.getLoggerProvider() as unknown as {
       _sharedState: { processors: LogRecordProcessor[] };
     };
-    const [session, document, ...processors] = provider._sharedState.processors;
+    const [session, ...processors] = provider._sharedState.processors;
 
     expect(session).toBeInstanceOf(SessionLogRecordProcessor);
-    expect(document).toBeInstanceOf(DocumentLogRecordProcessor);
     return processors;
   };
 

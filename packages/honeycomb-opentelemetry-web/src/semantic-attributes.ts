@@ -3,6 +3,107 @@
  */
 
 // =============================================================================
+// Browser Attributes
+// =============================================================================
+
+/**
+ * Whether the browser has touch screen capabilities.
+ * @example true, false
+ */
+export const ATTR_BROWSER_TOUCH_SCREEN_ENABLED = 'browser.touch_screen_enabled';
+
+/**
+ * The current width of the browser viewport in pixels.
+ * @example 1024
+ */
+export const ATTR_BROWSER_WIDTH = 'browser.width';
+
+/**
+ * The current height of the browser viewport in pixels.
+ * @example 768
+ */
+export const ATTR_BROWSER_HEIGHT = 'browser.height';
+
+/**
+ * The visibility state of the document, from `document.visibilityState`.
+ * Proposed upstream in https://github.com/open-telemetry/opentelemetry-browser/issues/377.
+ * @example "visible", "hidden"
+ */
+export const ATTR_BROWSER_DOCUMENT_VISIBILITY = 'browser.document.visibility';
+
+// =============================================================================
+// Network Attributes
+// =============================================================================
+
+/**
+ * The effective network connection type.
+ * @example "4g", "3g", "2g", "slow-2g", "unknown"
+ */
+export const ATTR_NETWORK_EFFECTIVE_TYPE = 'network.effectiveType';
+
+// =============================================================================
+// Screen Attributes
+// =============================================================================
+
+/**
+ * The width of the screen in pixels.
+ * @example 1920
+ */
+export const ATTR_SCREEN_WIDTH = 'screen.width';
+
+/**
+ * The height of the screen in pixels.
+ * @example 1080
+ */
+export const ATTR_SCREEN_HEIGHT = 'screen.height';
+
+/**
+ * The computed screen size category based on width.
+ * @example "small", "medium", "large", "unknown"
+ */
+export const ATTR_SCREEN_SIZE = 'screen.size';
+
+// =============================================================================
+// Entry Page Attributes
+// =============================================================================
+
+/**
+ * The URL of the entry page (page where the session started).
+ * @example "https://example.com/landing?utm_source=google"
+ */
+export const ATTR_ENTRY_PAGE_URL = 'entry_page.url';
+
+/**
+ * The path of the entry page (page where the session started).
+ * @example "/landing"
+ */
+export const ATTR_ENTRY_PAGE_PATH = 'entry_page.path';
+
+/**
+ * The search parameters of the entry page.
+ * @example "?utm_source=google&utm_medium=cpc"
+ */
+export const ATTR_ENTRY_PAGE_SEARCH = 'entry_page.search';
+
+/**
+ * The hash fragment of the entry page.
+ * @example "#welcome"
+ */
+export const ATTR_ENTRY_PAGE_HASH = 'entry_page.hash';
+
+/**
+ * The hostname of the entry page.
+ * @example "example.com"
+ */
+export const ATTR_ENTRY_PAGE_HOSTNAME = 'entry_page.hostname';
+
+/**
+ * The referrer URL that led to the entry page.
+ * @example "https://google.com/search?q=example"
+ */
+export const ATTR_ENTRY_PAGE_REFERRER = 'entry_page.referrer';
+
+// =============================================================================
 // Honeycomb Distro Attributes
 // =============================================================================
 

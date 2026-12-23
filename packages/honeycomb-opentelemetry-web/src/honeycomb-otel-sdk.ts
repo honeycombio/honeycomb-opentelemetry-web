@@ -32,6 +32,13 @@ import { configureSpanProcessors } from './configure-span-processors';
 import { configureResourceTiming } from './configure-resource-timing';
 import { configureResourceAttributes } from './configure-resource-attributes';
 import { startDefaultSessionManager } from './session';
+import {
+  createEntryPageProcessor,
+  createNetworkProcessor,
+  createViewportProcessor,
+  createVisibilityProcessor,
+  deviceDetector,
+} from './browser-attributes';
 
 /**
  * Configures and starts the OpenTelemetry Browser SDK
@@ -115,25 +122,44 @@ export class HoneycombWebSDK {
     }
     const sessionProvider = options?.sessionProvider ?? this._sessionManager!;
 
-    const documentProvider = options?.disableBrowserAttributes
-      ? undefined
-      : (options?.documentProvider ?? createLocationDocumentProvider());
+    const browserAttributes = !options?.disableBrowserAttributes;
+    const documentProvider =
+      options?.documentProvider ?? createLocationDocumentProvider();
+    // Each of these adds its attributes to both spans and log records.
+    const browserProcessors = browserAttributes
+      ? [
+          createViewportProcessor(),
+          createVisibilityProcessor(),
+          createNetworkProcessor(),
+          ...(options?.entryPageAttributes === false
+            ? []
+            : [
+                createEntryPageProcessor(
+                  sessionProvider,
+                  documentProvider,
+                  options?.entryPageAttributes,
+                ),
+              ]),
+        ]
+      : [];
 
-    // Session and document processors run first so the exporters see their attributes.
+    // Session and browser processors run first so the exporters see their attributes.
     const spanProcessors = [
       createSessionSpanProcessor(sessionProvider),
-      ...(documentProvider
+      ...(browserAttributes
         ? [createDocumentSpanProcessor(documentProvider)]
         : []),
+      ...browserProcessors,
       ...(options?.spanProcessor ? [options.spanProcessor] : []),
       ...configureSpanProcessors(options),
       new BatchSpanProcessor({ exporter: configureTraceExporters(options) }),
     ];
     const logRecordProcessors = [
       createSessionLogRecordProcessor(sessionProvider),
-      ...(documentProvider
+      ...(browserAttributes
         ? [createDocumentLogRecordProcessor(documentProvider)]
         : []),
+      ...browserProcessors,
       ...(options?.logRecordProcessors ?? []),
       ...configureLogExporters(options).map(
         (exporter) => new BatchLogRecordProcessor({ exporter }),
@@ -150,7 +176,10 @@ export class HoneycombWebSDK {
       resourceDetectors:
         options?.autoDetectResources === false
           ? []
-          : (options?.resourceDetectors ?? [browserDetector]),
+          : [
+              ...(options?.resourceDetectors ?? [browserDetector]),
+              ...(browserAttributes ? [deviceDetector] : []),
+            ],
       instrumentations: this._instrumentations,
       traces: {
         processors: spanProcessors,

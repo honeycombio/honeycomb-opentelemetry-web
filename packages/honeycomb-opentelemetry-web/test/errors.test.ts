@@ -18,6 +18,8 @@ describe('errors', () => {
       skipOptionsValidation: true,
       disableDefaultTraceExporter: true,
       disableDefaultLogExporter: true,
+      // Keeps the asserted attributes to the exception's own and session.id.
+      disableBrowserAttributes: true,
       webVitalsInstrumentationConfig: { enabled: false },
       navigationInstrumentationConfig: { enabled: false },
       logRecordProcessors: [new SimpleLogRecordProcessor({ exporter })],
@@ -54,7 +56,6 @@ describe('errors', () => {
       'exception.message': 'Something happened',
       'exception.stacktrace': error.stack,
       'session.id': expect.stringMatching(/^[0-9a-f]{32}$/),
-      'browser.document.url.full': window.location.href,
     });
   });
 
@@ -102,7 +103,6 @@ describe('errors', () => {
       'exception.message': 'Out of range',
       'exception.stacktrace': error.stack,
       'session.id': expect.stringMatching(/^[0-9a-f]{32}$/),
-      'browser.document.url.full': window.location.href,
       'app.screen': 'checkout',
     });
     expect(record.spanContext?.traceId).toBe(traceId);
