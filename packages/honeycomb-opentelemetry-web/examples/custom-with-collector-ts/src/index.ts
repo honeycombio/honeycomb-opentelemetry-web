@@ -15,6 +15,7 @@ const tracing = (): HoneycombWebSDK => {
     debug: true,
     skipOptionsValidation: true,
     resourceAttributes: { 'app.environment': 'development' },
+    consoleInstrumentationConfig: { enabled: true, logMethods: ['log'] },
     instrumentations: [
       // add auto-instrumentation
       new DocumentLoadInstrumentation(),

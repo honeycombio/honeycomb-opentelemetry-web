@@ -37,6 +37,7 @@ import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
 import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { ConsoleInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/console';
 import { NavigationInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation';
 import { LongAnimationFrameInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
@@ -284,6 +285,17 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * Emits a `browser.element_timing` log event when an element with an `elementtiming` attribute renders.
    */
   elementTimingInstrumentationConfig?: { enabled?: boolean };
+
+  /**
+   * Config options for console instrumentation. Disabled by default;
+   * set `enabled: true` to turn it on.
+   *
+   * Emits a `browser.console` log event for each call to the console methods in `logMethods`,
+   * which defaults to all of `log`, `info`, `warn`, `error` and `debug`.
+   */
+  consoleInstrumentationConfig?: ConsoleInstrumentationConfig & {
+    enabled?: boolean;
+  };
 
   /**
    * Config options for navigation timing instrumentation. Disabled by default;

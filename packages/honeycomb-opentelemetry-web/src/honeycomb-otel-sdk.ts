@@ -5,6 +5,7 @@ import { configureSampler } from './deterministic-sampler';
 import { validateOptionsWarnings } from './validate-options';
 import { WebVitalsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { ConsoleInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/console';
 import { ElementTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/element-timing';
 import { LongAnimationFrameInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
 import { NavigationInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation';
@@ -48,6 +49,12 @@ export class HoneycombWebSDK extends WebSDK {
     }
     if (options?.elementTimingInstrumentationConfig?.enabled !== false) {
       instrumentations.push(new ElementTimingInstrumentation());
+    }
+    // Include console instrumentation only when explicitly set to true
+    if (options?.consoleInstrumentationConfig?.enabled === true) {
+      instrumentations.push(
+        new ConsoleInstrumentation(options.consoleInstrumentationConfig),
+      );
     }
     // Include navigation timing instrumentation only when explicitly set to true
     if (options?.navigationTimingInstrumentationConfig?.enabled === true) {

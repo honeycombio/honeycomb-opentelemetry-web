@@ -10,6 +10,7 @@ XHR_SCOPE="@opentelemetry/browser-instrumentation/xhr"
 USER_ACTION_SCOPE="@opentelemetry/browser-instrumentation/user-action"
 NAVIGATION_SCOPE="@opentelemetry/browser-instrumentation/navigation"
 ELEMENT_TIMING_SCOPE="@opentelemetry/browser-instrumentation/element-timing"
+CONSOLE_SCOPE="@opentelemetry/browser-instrumentation/console"
 ERRORS_SCOPE="@opentelemetry/browser-instrumentation/errors"
 
 CUSTOM_TRACER_NAME="click-tracer"
@@ -126,6 +127,14 @@ teardown_file() {
 
   identifier=$(log_attributes_for ${ELEMENT_TIMING_SCOPE} | jq -r 'select(.key == "browser.element_timing.identifier").value.stringValue')
   assert_equal "$identifier" 'header'
+}
+
+@test "Console instrumentation emits browser.console log events for console.log only" {
+  result=$(log_event_names_for ${CONSOLE_SCOPE} | uniq)
+  assert_equal "$result" '"browser.console"'
+
+  bodies=$(log_bodies_for ${CONSOLE_SCOPE} | uniq)
+  assert_equal "$bodies" '"important things are happening"'
 }
 
 ## tests on custom instrumentation ##

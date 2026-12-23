@@ -1,3 +1,4 @@
+import { ConsoleInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/console';
 import { ElementTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/element-timing';
 import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { LongAnimationFrameInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
@@ -80,4 +81,29 @@ test('element timing: `enabled: false` leaves it out', () => {
     instrumentations.some((i) => i instanceof ElementTimingInstrumentation),
   ).toBe(false);
   expect(instrumentations).toHaveLength(4);
+});
+
+describe('console', () => {
+  test('is off by default, even with options', () => {
+    const instrumentations = registered({
+      consoleInstrumentationConfig: { logMethods: ['error'] },
+    });
+
+    expect(
+      instrumentations.some((i) => i instanceof ConsoleInstrumentation),
+    ).toBe(false);
+  });
+
+  test('`enabled: true` adds it with the upstream options', () => {
+    const instrumentation = registered({
+      consoleInstrumentationConfig: {
+        enabled: true,
+        logMethods: ['warn', 'error'],
+      },
+    }).find((i) => i instanceof ConsoleInstrumentation);
+
+    expect(configOf(instrumentation)).toMatchObject({
+      logMethods: ['warn', 'error'],
+    });
+  });
 });
