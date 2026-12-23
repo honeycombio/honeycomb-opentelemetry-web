@@ -69,17 +69,6 @@ describe('non-browser entry point', () => {
     expect(notices[0]).toContain('@opentelemetry/sdk-node');
   });
 
-  it('Logs an inert notice when the caller creates an instrumentation.', () => {
-    new nodeEntry.UserInteractionInstrumentation();
-
-    const notices = debug.mock.calls
-      .map((call) => String(call[0]))
-      .filter((message) => message.includes('@honeycombio/opentelemetry-web'));
-
-    expect(notices).toHaveLength(1);
-    expect(notices[0]).toContain('UserInteractionInstrumentation');
-  });
-
   it('Starts the SDK and throws no error.', () => {
     const sdk = new nodeEntry.HoneycombWebSDK(CONFIG);
 

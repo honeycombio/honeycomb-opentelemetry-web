@@ -65,5 +65,3 @@ export {
   ATTR_HONEYCOMB_DISTRO_RUNTIME_VERSION,
   ATTR_HONEYCOMB_DISTRO_VERSION,
 } from './semantic-attributes';
-
-export { UserInteractionInstrumentation } from './experimental/user-interaction-instrumentation/user-interaction-instrumentation';

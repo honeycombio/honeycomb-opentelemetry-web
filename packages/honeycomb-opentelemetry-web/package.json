@@ -24,13 +24,6 @@
       "require": "./dist/cjs/index.js",
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
-    },
-    "./experimental": {
-      "types": "./dist/types/experimental/index.d.ts",
-      "node": "./dist/cjs/experimental/index.js",
-      "require": "./dist/cjs/experimental/index.js",
-      "import": "./dist/esm/experimental/index.js",
-      "default": "./dist/esm/experimental/index.js"
     }
   },
   "files": [
@@ -59,16 +52,14 @@
     "test:update-snapshots": "vitest run -u",
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=./reports/junit.xml",
     "example:lint:all": "npm run example:install:all && eslint examples",
-    "example:install:all": "npm run example:install:custom-with-collector-ts && npm run example:install:experimental/user-interaction-instrumentation && npm run example:install:hello-world-cdn && npm run example:install:hello-world-cjs && npm run example:install:hello-world-custom-exporter && npm run example:install:hello-world-react-create-app && npm run example:install:hello-world-web",
+    "example:install:all": "npm run example:install:custom-with-collector-ts && npm run example:install:hello-world-cdn && npm run example:install:hello-world-cjs && npm run example:install:hello-world-custom-exporter && npm run example:install:hello-world-react-create-app && npm run example:install:hello-world-web",
     "example:install:custom-with-collector-ts": "cd ./examples/custom-with-collector-ts && npm ci",
-    "example:install:experimental/user-interaction-instrumentation": "cd ./examples/experimental/user-interaction-instrumentation && npm ci",
     "example:install:hello-world-cdn": "cd ./examples/hello-world-cdn && npm ci",
     "example:install:hello-world-cjs": "cd ./examples/hello-world-cjs && npm ci",
     "example:install:hello-world-custom-exporter": "cd ./examples/hello-world-custom-exporter && npm ci",
     "example:install:hello-world-react-create-app": "cd ./examples/hello-world-react-create-app && npm ci",
     "example:install:hello-world-web": "cd ./examples/hello-world-web && npm ci",
     "example:start:custom-with-collector-ts": "cd ./examples/custom-with-collector-ts && npm start",
-    "example:start:experimental/user-interaction-instrumentation": "cd ./examples/experimental/user-interaction-instrumentation && npm start",
     "example:start:hello-world-cdn": "cd ./examples/hello-world-cdn && npm start",
     "example:start:hello-world-cjs": "cd ./examples/hello-world-cjs && npm start",
     "example:start:hello-world-custom-exporter": "cd ./examples/hello-world-custom-exporter && npm start",
