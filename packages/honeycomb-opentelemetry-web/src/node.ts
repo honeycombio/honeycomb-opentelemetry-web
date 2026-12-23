@@ -33,26 +33,7 @@ function logInertUsage(what: string) {
   );
 }
 
-class InertInstrumentation {
-  constructor(config?: unknown) {
-    void config;
-    logInertUsage(new.target.name);
-  }
-  init() {}
-  enable() {}
-  disable() {}
-  isEnabled() {
-    return false;
-  }
-  setTracerProvider: (provider?: unknown) => void = () => {};
-  setMeterProvider: (provider?: unknown) => void = () => {};
-  setConfig: (config?: unknown) => void = () => {};
-  getConfig() {
-    return {};
-  }
-}
-
-export class WebSDK {
+export class HoneycombWebSDK {
   constructor(options?: unknown) {
     void options;
     logInertUsage(new.target.name);
@@ -62,12 +43,6 @@ export class WebSDK {
     return Promise.resolve();
   }
 }
-
-export class HoneycombWebSDK extends WebSDK {}
-
-export class WebVitalsInstrumentation extends InertInstrumentation {}
-export class GlobalErrorsInstrumentation extends InertInstrumentation {}
-export class UserInteractionInstrumentation extends InertInstrumentation {}
 
 export class BaggageSpanProcessor {
   onStart: (span?: unknown, context?: unknown) => void = () => {};
@@ -86,6 +61,4 @@ export class BaggageSpanProcessor {
 export const recordException: (
   error?: unknown,
   attributes?: unknown,
-  tracer?: unknown,
-  applyCustomAttributesOnSpan?: unknown,
 ) => void = () => {};

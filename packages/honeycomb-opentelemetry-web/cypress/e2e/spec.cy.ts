@@ -1,6 +1,6 @@
 describe('Smoke Tests', () => {
   beforeEach(() => {
-    cy.visit('index.html', {
+    cy.visit('index.html?token=secret', {
       onBeforeLoad(win) {
         cy.stub(win.console, 'debug').as('consoleDebug');
         cy.spy(win.console, 'log').as('consoleLog');
@@ -8,18 +8,26 @@ describe('Smoke Tests', () => {
     });
     cy.get('[data-cy="button-trace"]').should('be.visible');
     cy.get('[data-cy="button-trace"]').click();
-    cy.get('[data-cy="button-metric"]').should('be.visible');
-    cy.get('[data-cy="button-metric"]').click();
     cy.get('[data-cy="button-log"]').should('be.visible');
     cy.get('[data-cy="button-log"]').click();
+    // The error button throws on purpose; the SDK, not Cypress, should handle it.
+    cy.on('uncaught:exception', () => false);
+    cy.get('[data-cy="button-error"]').should('be.visible');
+    cy.get('[data-cy="button-error"]').click();
     cy.get('[data-cy="dad-joke-button-fetch"]').should('be.visible');
     cy.get('[data-cy="dad-joke-button-fetch"]').click();
     cy.get('[data-cy="dad-joke-button-xhr"]').should('be.visible');
     cy.get('[data-cy="dad-joke-button-xhr"]').click();
     // we need to wait to let the request complete and allow time for spans to be sent
     cy.wait(5000);
-    cy.get('[data-cy="button-flush"]').should('be.visible');
-    cy.get('[data-cy="button-flush"]').click();
+    // The SDK flushes its batches when the page is hidden.
+    cy.document().then((doc) => {
+      Object.defineProperty(doc, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      doc.dispatchEvent(new Event('visibilitychange'));
+    });
   });
   it('initializes the OpenTelemetry API and logs honeycomb config with debug enabled', () => {
     cy.get('@consoleDebug')

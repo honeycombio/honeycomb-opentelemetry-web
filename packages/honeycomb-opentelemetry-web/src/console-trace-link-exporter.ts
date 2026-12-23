@@ -1,5 +1,5 @@
 import { ExportResult, ExportResultCode } from '@opentelemetry/core';
-import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace';
 import { HoneycombOptions } from './types';
 import {
   createHoneycombSDKLogMessage,

@@ -1,13 +1,12 @@
-import { context, metrics, propagation, trace } from '@opentelemetry/api';
-import { logs } from '@opentelemetry/api-logs';
+import { context, logs, propagation, trace } from '@opentelemetry/api';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
-import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
+import { createLocationDocumentProvider } from '@opentelemetry/browser-sdk/document';
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 
 const tracing = (): HoneycombWebSDK => {
-  const configDefaults = {
-    ignoreNetworkEvents: true,
-  };
-
   const sdk = new HoneycombWebSDK({
     // To send direct to Honeycomb, set API Key and comment out endpoint
     // apiKey: 'api-key',
@@ -17,13 +16,19 @@ const tracing = (): HoneycombWebSDK => {
     debug: true,
     skipOptionsValidation: true,
     resourceAttributes: { 'app.environment': 'development' },
+    consoleInstrumentationConfig: { enabled: true, logMethods: ['log'] },
+    // Keep query strings, which can hold tokens, out of browser.document.url.full.
+    // Also send v1's attribute names while queries move to the v2 names.
+    legacyAttributes: true,
+    documentProvider: createLocationDocumentProvider({
+      sanitizeUrl: (url) => url.split('?')[0],
+    }),
     instrumentations: [
       // add auto-instrumentation
-      getWebAutoInstrumentations({
-        '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-        '@opentelemetry/instrumentation-fetch': configDefaults,
-        '@opentelemetry/instrumentation-document-load': configDefaults,
-      }),
+      new DocumentLoadInstrumentation(),
+      new FetchInstrumentation(),
+      new XhrInstrumentation(),
+      new UserActionInstrumentation(),
     ],
   });
   sdk.start();
@@ -63,14 +68,6 @@ const onClick = () => {
   });
 };
 
-const metricButton = () => {
-  const button = document.getElementById('button-metric') as HTMLButtonElement;
-
-  button.onclick = () => {
-    metrics.getMeter('meter').createCounter('clicks').add(1);
-  };
-};
-
 const logButton = () => {
   const button = document.getElementById('button-log') as HTMLButtonElement;
 
@@ -82,10 +79,12 @@ const logButton = () => {
   };
 };
 
-const flushButton = (flush: () => void) => {
-  const button = document.getElementById('button-flush') as HTMLButtonElement;
+const errorButton = () => {
+  const button = document.getElementById('button-error') as HTMLButtonElement;
 
-  button.onclick = flush;
+  button.onclick = () => {
+    throw new TypeError('This is an uncaught error.');
+  };
 };
 
 const setupFetchCall = () => {
@@ -133,13 +132,10 @@ const setupXHRCall = () => {
 };
 
 const main = () => {
-  const sdk = tracing();
+  tracing();
   trackButton(onClick);
-  metricButton();
   logButton();
-  flushButton(() => {
-    sdk.forceFlush().catch((e) => console.error(e));
-  });
+  errorButton();
   setupFetchCall();
   setupXHRCall();
 };

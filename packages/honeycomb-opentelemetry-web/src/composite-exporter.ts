@@ -1,17 +1,12 @@
 import { ExportResult, ExportResultCode } from '@opentelemetry/core';
-import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace';
 
 import { HoneycombOptions } from './types';
 import {
   configureHoneycombHttpJsonLogExporter,
-  configureHoneycombHttpJsonMetricExporter,
   configureHoneycombHttpJsonTraceExporter,
 } from './http-json-exporter';
 import { configureConsoleTraceLinkExporter } from './console-trace-link-exporter';
-import {
-  ConsoleMetricExporter,
-  PushMetricExporter,
-} from '@opentelemetry/sdk-metrics';
 import {
   ConsoleLogRecordExporter,
   LogRecordExporter,
@@ -45,28 +40,6 @@ export function configureTraceExporters(
   }
 
   return configureCompositeExporter([...honeycombTraceExporters]);
-}
-
-export function configureMetricExporters(
-  options?: HoneycombOptions,
-): PushMetricExporter[] {
-  const exporters: PushMetricExporter[] = [];
-
-  // if there is an array of user-provided exporters, add them
-  if (options?.metricExporters) {
-    exporters.push(...options.metricExporters);
-  }
-
-  if (options?.disableDefaultMetricExporter !== true) {
-    exporters.unshift(configureHoneycombHttpJsonMetricExporter(options));
-  }
-
-  if (options?.localVisualizations) {
-    // TODO: Create a console link exporter for metrics.
-    exporters.push(new ConsoleMetricExporter());
-  }
-
-  return exporters;
 }
 
 export function configureLogExporters(

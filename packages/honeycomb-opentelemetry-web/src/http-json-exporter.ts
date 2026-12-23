@@ -1,11 +1,8 @@
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import {
   getLogsApiKey,
   getLogsEndpoint,
-  getMetricsApiKey,
-  getMetricsEndpoint,
   getTracesApiKey,
   getTracesEndpoint,
   isClassic,
@@ -32,22 +29,6 @@ export function configureHoneycombHttpJsonTraceExporter(
 }
 
 /**
- * Builds and returns an OTLP Metrics exporter that sends data over http/json
- * @param options The {@link HoneycombOptions} used to configure the exporter
- * @returns an {@link OTLPMetricExporter} configured to send telemetry to Honeycomb over http/json
- */
-export function configureHoneycombHttpJsonMetricExporter(
-  options?: HoneycombOptions,
-): OTLPMetricExporter {
-  const apiKey = getMetricsApiKey(options);
-  return new OTLPMetricExporter({
-    url: getMetricsEndpoint(options),
-    headers: configureHeaders(options, apiKey, options?.metricsHeaders, true),
-    timeoutMillis: options?.metricsTimeout || options?.timeout || 10000,
-  });
-}
-
-/**
  * Builds and returns an OTLP Logs exporter that sends data over http/json
  * @param options The {@link HoneycombOptions} used to configure the exporter
  * @returns an {@link OTLPLogExporter} configured to send telemetry to Honeycomb over http/json
@@ -67,18 +48,13 @@ function configureHeaders(
   options?: HoneycombOptions,
   apiKey?: string,
   signalHeaders?: { [key: string]: string },
-  isMetrics: boolean = false,
 ) {
   const headers = { ...options?.headers, ...signalHeaders };
   if (apiKey && !headers[TEAM_HEADER_KEY]) {
     headers[TEAM_HEADER_KEY] = apiKey;
   }
-  if (isClassic(apiKey)) {
-    if (isMetrics && options?.metricsDataset) {
-      headers[DATASET_HEADER_KEY] = options?.metricsDataset;
-    } else if (options?.dataset) {
-      headers[DATASET_HEADER_KEY] = options?.dataset;
-    }
+  if (isClassic(apiKey) && options?.dataset) {
+    headers[DATASET_HEADER_KEY] = options.dataset;
   }
   return headers;
 }

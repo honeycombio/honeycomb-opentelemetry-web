@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { Mock, MockInstance } from 'vitest';
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan } from '@opentelemetry/sdk-trace';
 import {
   buildTraceUrl,
   configureConsoleTraceLinkExporter,

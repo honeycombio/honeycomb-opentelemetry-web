@@ -4,8 +4,6 @@ import { HoneycombOptions } from './types';
 export const DEFAULT_API_ENDPOINT = 'https://api.honeycomb.io';
 export const TRACES_PATH = 'v1/traces';
 export const DEFAULT_TRACES_ENDPOINT = `${DEFAULT_API_ENDPOINT}/${TRACES_PATH}`;
-export const METRICS_PATH = 'v1/metrics';
-export const DEFAULT_METRICS_ENDPOINT = `${DEFAULT_API_ENDPOINT}/${METRICS_PATH}`;
 export const LOGS_PATH = 'v1/logs';
 export const DEFAULT_LOGS_ENDPOINT = `${DEFAULT_API_ENDPOINT}/${LOGS_PATH}`;
 export const DEFAULT_SERVICE_NAME = 'unknown_service';
@@ -53,7 +51,7 @@ export function isClassic(apikey?: string): boolean {
 }
 
 /**
- * Checks for and appends v1/{traces, metrics, logs} to provided URL if missing
+ * Checks for and appends v1/{traces, logs} to provided URL if missing
  * when using an HTTP based exporter protocol.
  *
  * @param url the base URL to append traces path to if missing
@@ -81,20 +79,6 @@ export const getTracesEndpoint = (options?: HoneycombOptions) => {
   return DEFAULT_TRACES_ENDPOINT;
 };
 
-export const getMetricsEndpoint = (options?: HoneycombOptions) => {
-  // use `metricsEndpoint` option unchanged if provided
-  if (options?.metricsEndpoint) {
-    return options.metricsEndpoint;
-  }
-
-  // use `endpoint` option if provided and append '/v1/metrics' if not already appended
-  if (options?.endpoint) {
-    return maybeAppendPath(options.endpoint, METRICS_PATH);
-  }
-
-  return DEFAULT_METRICS_ENDPOINT;
-};
-
 export const getLogsEndpoint = (options?: HoneycombOptions) => {
   // use `logsEndpoint` option unchanged if provided
   if (options?.logsEndpoint) {
@@ -111,10 +95,6 @@ export const getLogsEndpoint = (options?: HoneycombOptions) => {
 
 export const getTracesApiKey = (options?: HoneycombOptions) => {
   return options?.tracesApiKey || options?.apiKey;
-};
-
-export const getMetricsApiKey = (options?: HoneycombOptions) => {
-  return options?.metricsApiKey || options?.apiKey;
 };
 
 export const getLogsApiKey = (options?: HoneycombOptions) => {

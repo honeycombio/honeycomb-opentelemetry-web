@@ -1,5 +1,4 @@
-import { logs } from '@opentelemetry/api-logs';
-import { trace } from '@opentelemetry/api';
+import { logs, trace } from '@opentelemetry/api';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import {
   BatchLogRecordProcessor,
@@ -7,6 +6,7 @@ import {
   LogRecordProcessor,
   SimpleLogRecordProcessor,
 } from '@opentelemetry/sdk-logs';
+import { SessionLogRecordProcessor } from '@opentelemetry/browser-sdk/session';
 import { configureLogExporters } from '../src/composite-exporter';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { HoneycombOptions } from '../src/types';
@@ -55,16 +55,20 @@ describe('configureLogExporters', () => {
 });
 
 describe('logger provider config', () => {
-  /* Keep the SDK under test focused on the logs pipeline: the trace and metric
-   * exporters would otherwise attempt to reach the network from jsdom. */
+  /* Keep the SDK under test focused on the logs pipeline: the trace
+   * exporter would otherwise attempt to reach the network from jsdom. */
   const baseOptions: HoneycombOptions = {
     apiKey: 'my-api-key',
     serviceName: 'logs-pipeline-test',
     skipOptionsValidation: true,
+    // Leaves only the session processor ahead of the ones under test.
+    disableBrowserAttributes: true,
     disableDefaultTraceExporter: true,
-    disableDefaultMetricExporter: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
+    navigationInstrumentationConfig: { enabled: false },
+    longAnimationFrameInstrumentationConfig: { enabled: false },
+    elementTimingInstrumentationConfig: { enabled: false },
   };
 
   let sdk: HoneycombWebSDK | undefined;
@@ -85,41 +89,53 @@ describe('logger provider config', () => {
     trace.disable();
   });
 
-  const logRecordProcessors = (
-    honeycomb: HoneycombWebSDK,
-  ): LogRecordProcessor[] => {
-    const provider = (
-      honeycomb as unknown as {
-        _loggerProvider?: {
-          _sharedState: { processors: LogRecordProcessor[] };
-        };
-      }
-    )._loggerProvider;
+  /** Reads the processors that follow the session processor on the globally registered logger provider. */
+  const logRecordProcessors = (): LogRecordProcessor[] => {
+    const provider = logs.getLoggerProvider() as unknown as {
+      _sharedState: { processors: LogRecordProcessor[] };
+    };
+    const [session, ...processors] = provider._sharedState.processors;
 
-    return provider ? provider._sharedState.processors : [];
+    expect(session).toBeInstanceOf(SessionLogRecordProcessor);
+    return processors;
   };
 
   /* Waits for the promise chain inside BatchLogRecordProcessor's export to settle.
    * The export path itself is timer-free, so a single macrotask tick is enough. */
   const settleExport = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  test('it wraps the default Honeycomb log exporter in a BatchLogRecordProcessor', () => {
-    const honeycomb = startSdk({});
+  /* The SDK has no forceFlush(). The browser build of BatchLogRecordProcessor
+   * flushes when the page is hidden, as it does when a user leaves the page. */
+  const hidePage = async () => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settleExport();
+  };
 
-    const processors = logRecordProcessors(honeycomb);
+  afterEach(() => {
+    delete (document as { visibilityState?: unknown }).visibilityState;
+  });
+
+  test('it wraps the default Honeycomb log exporter in a BatchLogRecordProcessor', () => {
+    startSdk({});
+
+    const processors = logRecordProcessors();
     expect(processors).toHaveLength(1);
     expect(processors[0]).toBeInstanceOf(BatchLogRecordProcessor);
   });
 
   test('it wraps each configured log exporter in its own BatchLogRecordProcessor', () => {
-    const honeycomb = startSdk({
+    startSdk({
       logExporters: [
         new InMemoryLogRecordExporter(),
         new InMemoryLogRecordExporter(),
       ],
     });
 
-    const processors = logRecordProcessors(honeycomb);
+    const processors = logRecordProcessors();
     expect(processors).toHaveLength(3);
     processors.forEach((processor) => {
       expect(processor).toBeInstanceOf(BatchLogRecordProcessor);
@@ -128,7 +144,7 @@ describe('logger provider config', () => {
 
   test('it batches log records rather than exporting one per record', async () => {
     const exporter = new InMemoryLogRecordExporter();
-    const honeycomb = startSdk({
+    startSdk({
       disableDefaultLogExporter: true,
       logExporters: [exporter],
     });
@@ -140,7 +156,7 @@ describe('logger provider config', () => {
     // A SimpleLogRecordProcessor would have exported each record as it was emitted.
     expect(exporter.getFinishedLogRecords()).toHaveLength(0);
 
-    await honeycomb.forceFlush();
+    await hidePage();
 
     const records = exporter.getFinishedLogRecords();
     expect(records).toHaveLength(2);
@@ -151,7 +167,7 @@ describe('logger provider config', () => {
     const immediateExporter = new InMemoryLogRecordExporter();
     const batchedExporter = new InMemoryLogRecordExporter();
 
-    const honeycomb = startSdk({
+    startSdk({
       disableDefaultLogExporter: true,
       logExporters: [batchedExporter],
       logRecordProcessors: [
@@ -159,7 +175,7 @@ describe('logger provider config', () => {
       ],
     });
 
-    const processors = logRecordProcessors(honeycomb);
+    const processors = logRecordProcessors();
     expect(processors).toHaveLength(2);
     expect(processors[0]).toBeInstanceOf(SimpleLogRecordProcessor);
     expect(processors[1]).toBeInstanceOf(BatchLogRecordProcessor);
@@ -171,13 +187,13 @@ describe('logger provider config', () => {
     // ...while the default BatchLogRecordProcessor buffers until flushed.
     expect(batchedExporter.getFinishedLogRecords()).toHaveLength(0);
 
-    await honeycomb.forceFlush();
+    await hidePage();
 
     expect(batchedExporter.getFinishedLogRecords()).toHaveLength(1);
   });
 
   test('it configures a logger provider from logRecordProcessors alone', () => {
-    const honeycomb = startSdk({
+    startSdk({
       disableDefaultLogExporter: true,
       logRecordProcessors: [
         new SimpleLogRecordProcessor({
@@ -186,7 +202,7 @@ describe('logger provider config', () => {
       ],
     });
 
-    const processors = logRecordProcessors(honeycomb);
+    const processors = logRecordProcessors();
     expect(processors).toHaveLength(1);
     expect(processors[0]).toBeInstanceOf(SimpleLogRecordProcessor);
   });
@@ -204,8 +220,7 @@ describe('logger provider config', () => {
     logs.getLogger('logs-pipeline-testing').emit({ body: 'unloading' });
     expect(exporter.getFinishedLogRecords()).toHaveLength(0);
 
-    document.dispatchEvent(new Event('pagehide'));
-    await settleExport();
+    await hidePage();
 
     expect(exporter.getFinishedLogRecords()).toHaveLength(1);
   });

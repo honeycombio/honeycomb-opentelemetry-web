@@ -5,27 +5,19 @@ import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrument
 import { configureResourceTiming } from '../src/configure-resource-timing';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { HoneycombOptions } from '../src/types';
-import {
-  DEFAULT_LOGS_ENDPOINT,
-  DEFAULT_METRICS_ENDPOINT,
-  DEFAULT_TRACES_ENDPOINT,
-} from '../src/util';
+import { DEFAULT_LOGS_ENDPOINT, DEFAULT_TRACES_ENDPOINT } from '../src/util';
 
-const DEFAULT_ENDPOINTS = [
-  DEFAULT_TRACES_ENDPOINT,
-  DEFAULT_METRICS_ENDPOINT,
-  DEFAULT_LOGS_ENDPOINT,
-];
+const DEFAULT_ENDPOINTS = [DEFAULT_TRACES_ENDPOINT, DEFAULT_LOGS_ENDPOINT];
 
 /** Reads the config back off a constructed instrumentation. */
 const configOf = (instrumentation: unknown) =>
   (
     instrumentation as {
-      getConfig: () => { ignoreUrls?: (string | RegExp)[] };
+      _config: { ignoreUrls?: (string | RegExp)[] };
     }
-  ).getConfig();
+  )._config;
 
-/* Web vitals and global errors are switched off so the instrumentation array
+/* The default instrumentations are switched off so the instrumentation array
  * holds only what each test opted into. */
 describe('browser timing instrumentations', () => {
   const baseOptions: HoneycombOptions = {
@@ -34,6 +26,9 @@ describe('browser timing instrumentations', () => {
     skipOptionsValidation: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
+    navigationInstrumentationConfig: { enabled: false },
+    longAnimationFrameInstrumentationConfig: { enabled: false },
+    elementTimingInstrumentationConfig: { enabled: false },
   };
 
   /* Navigation timing schedules a retry timer from its constructor. Upstream
@@ -143,7 +138,6 @@ describe('configureResourceTiming', () => {
 
     expect(config.ignoreUrls).toEqual([
       'http://localhost:4318/v1/traces',
-      'http://localhost:4318/v1/metrics',
       'http://localhost:4318/v1/logs',
     ]);
   });

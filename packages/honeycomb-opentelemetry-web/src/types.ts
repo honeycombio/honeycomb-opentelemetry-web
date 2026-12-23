@@ -1,5 +1,3 @@
-// Once it is released as a package, this distro will depend directly on the upstream package.
-// https://github.com/open-telemetry/opentelemetry-js/pull/4325
 /*
  * Copyright The OpenTelemetry Authors
  *
@@ -18,32 +16,33 @@
 
 import type { ContextManager, DiagLogLevel } from '@opentelemetry/api';
 import { TextMapPropagator } from '@opentelemetry/api';
-import { Instrumentation } from '@opentelemetry/instrumentation';
+import type { Instrumentation } from '@opentelemetry/browser-api';
 import {
   DetectedResourceAttributes,
   Resource,
   ResourceDetector,
 } from '@opentelemetry/resources';
 import {
-  IdGenerator,
   Sampler,
   SpanExporter,
   SpanLimits,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
-import { PushMetricExporter } from '@opentelemetry/sdk-metrics';
+} from '@opentelemetry/sdk-trace';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
-import { SessionProvider } from '@opentelemetry/web-common';
-import { WebVitalsInstrumentationConfig } from './web-vitals-autoinstrumentation';
-import { GlobalErrorsInstrumentationConfig } from './global-errors-autoinstrumentation';
-import { NavigationTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
+import type { DocumentProvider } from '@opentelemetry/browser-sdk/document';
+import type { SessionProvider } from '@opentelemetry/browser-sdk/session';
+import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
+import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { ConsoleInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/console';
+import { NavigationInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation';
+import { LongAnimationFrameInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 
 export interface WebSDKConfiguration {
   autoDetectResources: boolean;
   contextManager: ContextManager;
   textMapPropagator: TextMapPropagator;
-  instrumentations: (Instrumentation | Instrumentation[])[];
+  instrumentations: Instrumentation[];
   resource: Resource;
   resourceDetectors: Array<ResourceDetector>;
   sampler: Sampler;
@@ -53,14 +52,10 @@ export interface WebSDKConfiguration {
   spanProcessors?: SpanProcessor[];
   timeout?: number;
   tracesTimeout?: number;
-  metricsTimeout?: number;
-  disableDefaultMetricExporter?: boolean;
   logsTimeout?: number;
   disableDefaultLogExporter?: boolean;
   traceExporter: SpanExporter;
   spanLimits: SpanLimits;
-  idGenerator: IdGenerator;
-  metricExporters: PushMetricExporter[];
   logExporters: LogRecordExporter[];
   logRecordProcessors?: LogRecordProcessor[];
 }
@@ -75,9 +70,6 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Honeycomb API key for sending traces telemetry to Honeycomb. Defaults to apiKey if not set. */
   tracesApiKey?: string;
 
-  /** Honeycomb API key for sending metrics telemetry to Honeycomb. Defaults to apiKey if not set. */
-  metricsApiKey?: string;
-
   /** Honeycomb API key for sending logs telemetry to Honeycomb. Defaults to apiKey if not set. */
   logsApiKey?: string;
 
@@ -89,9 +81,6 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** The API endpoint where traces telemetry is sent. Defaults to endpoint if not set. */
   tracesEndpoint?: string;
 
-  /** The API endpoint where metrics telemetry is sent. Defaults to endpoint if not set. */
-  metricsEndpoint?: string;
-
   /** The API endpoint where logs telemetry is sent. Defaults to endpoint if not set. */
   logsEndpoint?: string;
 
@@ -102,20 +91,12 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   tracesHeaders?: { [key: string]: string };
 
   /** Optionally pass extra headers to the exporter. Commonly used if sending to a collector that requires authentication */
-  metricsHeaders?: { [key: string]: string };
-
-  /** Optionally pass extra headers to the exporter. Commonly used if sending to a collector that requires authentication */
   logsHeaders?: { [key: string]: string };
 
   /** The dataset where traces telemetry is stored in Honeycomb. Only required when using a classic API key.
    * https://docs.honeycomb.io/honeycomb-classic/#am-i-using-honeycomb-classic
    */
   dataset?: string;
-
-  /** The dataset where metrics telemetry is stored in Honeycomb. Only required when using a classic API key.
-   * https://docs.honeycomb.io/honeycomb-classic/#am-i-using-honeycomb-classic
-   */
-  metricsDataset?: string;
 
   /** The service name of the application and where traces telemetry is stored in Honeycomb.
    * Defaults to `unknown_service`
@@ -138,24 +119,8 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Timeout used by the traces exporter when sending data. Overrides timeout for trace data. */
   tracesTimeout?: number;
 
-  /** Timeout used by the metrics exporter when sending data. Overrides timeout for metric data. */
-  metricsTimeout?: number;
-
   /** Timeout used by the logs exporter when sending data. Overrides timeout for log data. */
   logsTimeout?: number;
-
-  /** Provide an array of metric exporters
-   * Use this to configure custom tracing services in addition
-   * to the default Honeycomb one.
-   * E.g. You want to send data to another service.
-   */
-  metricExporters?: PushMetricExporter[];
-
-  /** Disable the default Honeycomb MetricExporter
-   * `true` Disables the default Honeycomb metric exporter, `false` enables.
-   * Defaults to 'false'.
-   */
-  disableDefaultMetricExporter?: boolean;
 
   /** Provide an array of exporters
    * Use this to configure custom tracing services in addition
@@ -208,7 +173,8 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Additional attributes, will be included as fields on all data */
   resourceAttributes?: DetectedResourceAttributes;
 
-  /** Prevents attaching automatically-derived browser-derived attributes to signals. */
+  /** Stops adding the browser and page attributes: `browser.document.url.full`, the screen, viewport,
+   * document visibility, network type and `entry_page.*`. Upstream's browser detector still runs. */
   disableBrowserAttributes?: boolean;
 
   /** The local visualizations flag enables logging Honeycomb URLs for completed traces. Do not use in production.
@@ -222,8 +188,8 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    */
   skipOptionsValidation?: boolean;
 
-  /** Configuration for entry page attributes: set to false to disable entirely, or pass in a custom config
-   * to fine-tune the included attributes.
+  /** Configuration for the `entry_page.*` attributes, the page where the current session started:
+   * set to false to disable entirely, or pass in a custom config to fine-tune the included attributes.
    *
    * Defaults to
    * ```
@@ -239,9 +205,58 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    */
   entryPageAttributes?: false | EntryPageConfig;
 
-  /** Config options for web vitals instrumentation. Enabled by default. */
-  webVitalsInstrumentationConfig?: WebVitalsInstrumentationConfig;
-  globalErrorsInstrumentationConfig?: GlobalErrorsInstrumentationConfig;
+  /**
+   * Config options for web vitals instrumentation. Enabled by default.
+   *
+   * Emits a `browser.web_vital` log event for each of CLS, INP, LCP, FCP and TTFB.
+   */
+  webVitalsInstrumentationConfig?: WebVitalsInstrumentationConfig & {
+    enabled?: boolean;
+  };
+  /**
+   * Config options for errors instrumentation. Enabled by default.
+   *
+   * Emits an `exception` log event for each error or unhandled rejection that reaches the window.
+   */
+  globalErrorsInstrumentationConfig?: ErrorsInstrumentationConfig & {
+    enabled?: boolean;
+  };
+
+  /**
+   * Config options for navigation instrumentation. Enabled by default.
+   *
+   * Emits a `browser.navigation` log event for the page load and each soft navigation.
+   */
+  navigationInstrumentationConfig?: NavigationInstrumentationConfig & {
+    enabled?: boolean;
+  };
+
+  /**
+   * Config options for long animation frame instrumentation. Enabled by default.
+   *
+   * Emits a `browser.long_animation_frame` log event for each frame that took longer than 50ms.
+   */
+  longAnimationFrameInstrumentationConfig?: LongAnimationFrameInstrumentationConfig & {
+    enabled?: boolean;
+  };
+
+  /**
+   * Config options for element timing instrumentation. Enabled by default.
+   *
+   * Emits a `browser.element_timing` log event when an element with an `elementtiming` attribute renders.
+   */
+  elementTimingInstrumentationConfig?: { enabled?: boolean };
+
+  /**
+   * Config options for console instrumentation. Disabled by default;
+   * set `enabled: true` to turn it on.
+   *
+   * Emits a `browser.console` log event for each call to the console methods in `logMethods`,
+   * which defaults to all of `log`, `info`, `warn`, `error` and `debug`.
+   */
+  consoleInstrumentationConfig?: ConsoleInstrumentationConfig & {
+    enabled?: boolean;
+  };
 
   /**
    * Config options for navigation timing instrumentation. Disabled by default;
@@ -249,7 +264,7 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    *
    * Emits a `browser.navigation_timing` log record per page load with the PerformanceNavigationTiming.
    */
-  navigationTimingInstrumentationConfig?: NavigationTimingInstrumentationConfig;
+  navigationTimingInstrumentationConfig?: { enabled?: boolean };
 
   /**
    * Config options for resource timing instrumentation. Disabled by default;
@@ -259,7 +274,9 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * loads. See the types `initiatorTypes` and `ignoreUrls` for configuration options.
    * This SDK's own export endpoints are always ignored.
    */
-  resourceTimingInstrumentationConfig?: ResourceTimingInstrumentationConfig;
+  resourceTimingInstrumentationConfig?: ResourceTimingInstrumentationConfig & {
+    enabled?: boolean;
+  };
 
   /**
    * Controls the verbosity of logs. Utilizes OpenTelemetry's `DiagLogLevel` enum. Defaults to 'DEBUG'.
@@ -267,11 +284,25 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    */
   logLevel?: DiagLogLevel;
 
-  /** Optionally provide a session provider to generate session ids for the session span processor. */
+  /** Provide the `session.id` for every span and log record, such as a `SessionManager` from
+   * `@opentelemetry/browser-sdk/session` with your own timeouts or store. Defaults to a session
+   * kept in localStorage that ends after 30 minutes of inactivity or 4 hours. */
   sessionProvider?: SessionProvider;
+
+  /** Provide `browser.document.url.full` for every span and log record, such as
+   * `createLocationDocumentProvider({ sanitizeUrl })` from `@opentelemetry/browser-sdk/document`
+   * to redact the URL. Defaults to the unmodified `location.href`. Ignored when
+   * `disableBrowserAttributes` is true. */
+  documentProvider?: DocumentProvider;
+
+  /** Also writes v1's names for the attributes v2 renamed, on spans and log records, while queries
+   * move to the new names: `page.url`, `page.route`, `page.search`, `page.hash`, `page.hostname` and
+   * `url.path` from `browser.document.url.full`, and `browser.page.visibility` from
+   * `browser.document.visibility`. Defaults to 'false'. */
+  legacyAttributes?: boolean;
 }
 
-/* Configure which fields to include in the `entry_page` resource attributes. By default,
+/* Configure which fields to include in the `entry_page` attributes. By default,
  * does not include attributes that could expose search params (url, search) */
 export type EntryPageConfig = {
   /** Include the path: '/working-with-your-data/overview/'

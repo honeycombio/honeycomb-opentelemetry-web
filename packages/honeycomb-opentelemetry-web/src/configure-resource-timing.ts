@@ -1,6 +1,6 @@
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 import { HoneycombOptions } from './types';
-import { getLogsEndpoint, getMetricsEndpoint, getTracesEndpoint } from './util';
+import { getLogsEndpoint, getTracesEndpoint } from './util';
 
 /**
  * Builds the config for resource timing instrumentation.
@@ -20,7 +20,6 @@ export const configureResourceTiming = (
     ...resourceTiming,
     ignoreUrls: [
       getTracesEndpoint(options),
-      getMetricsEndpoint(options),
       getLogsEndpoint(options),
       ...(resourceTiming?.ignoreUrls ?? []),
     ],

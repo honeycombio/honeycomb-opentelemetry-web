@@ -1,4 +1,4 @@
-import { ReadableSpan } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 

@@ -34,7 +34,6 @@ updates:
       - '/packages/honeycomb-opentelemetry-web/examples/hello-world-cjs'
       - '/packages/honeycomb-opentelemetry-web/examples/hello-world-custom-exporter'
       - '/packages/honeycomb-opentelemetry-web/examples/hello-world-react-create-app'
-      - '/packages/honeycomb-opentelemetry-web/examples/experimental/user-interaction-instrumentation'
     schedule:
       interval: 'monthly' # Check for updates every month
     labels:

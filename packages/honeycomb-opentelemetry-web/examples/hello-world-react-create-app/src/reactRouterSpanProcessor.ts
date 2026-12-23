@@ -32,7 +32,7 @@ export class ReactRouterSpanProcessor implements SpanProcessor {
 
     // Set the page.route as the generic dynamic route, making things easier to query
     // e.g. /name/:name/pet/:pet instead of name/123/pet/456
-    // url.path attribute will have the more specific computed route
+    // browser.document.url.full keeps the specific URL
     span.setAttributes({ 'page.route': this.route });
   }
 

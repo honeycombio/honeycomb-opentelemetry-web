@@ -1,10 +1,15 @@
 /* The jsdom URL these assertions depend on is set in vitest.config.ts. */
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { WebSDK } from '../src/base-otel-sdk';
 import { VERSION } from '../src/version';
 import { HoneycombOptions } from '../src/types';
+import { createLocationDocumentProvider } from '@opentelemetry/browser-sdk/document';
 import {
+  InMemoryLogRecordExporter,
+  SimpleLogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
+import {
+  logs,
   propagation,
   ROOT_CONTEXT,
   Span,
@@ -15,38 +20,42 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import {
   ATTR_TELEMETRY_SDK_LANGUAGE,
   ATTR_TELEMETRY_SDK_NAME,
   ATTR_TELEMETRY_SDK_VERSION,
 } from '@opentelemetry/semantic-conventions';
 
-test('it should extend the OTel WebSDK', () => {
-  const honeycomb = new HoneycombWebSDK();
-  expect(honeycomb).toBeInstanceOf(WebSDK);
-});
+/* The SDK builds its resource on start, so each read starts and stops one. */
+const resourceAttributesOf = async (config?: HoneycombOptions) => {
+  const honeycomb = new HoneycombWebSDK({
+    disableDefaultTraceExporter: true,
+    disableDefaultLogExporter: true,
+    ...config,
+  });
+  honeycomb.start();
+  const attributes = honeycomb.getResourceAttributes();
+  await honeycomb.shutdown();
+  trace.disable();
+  return attributes;
+};
 
-/* These tests rely on `getResourceAttributes`, a method not
- * currently available in the proposed upstream version of
- * the base-otel-sdk. */
 describe('resource config', () => {
-  test('it should merge resources from the configuration', () => {
+  test('it should merge resources from the configuration', async () => {
     const config = {
       resource: resourceFromAttributes({
         myTestAttr: 'my-test-attr',
       }),
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['honeycomb.distro.version']).toEqual(VERSION);
     expect(attributes['honeycomb.distro.runtime_version']).toEqual('browser');
     expect(attributes.myTestAttr).toEqual('my-test-attr');
   });
 
-  test('it should include resourceAttributes from the configuration', () => {
+  test('it should include resourceAttributes from the configuration', async () => {
     const config = {
       resource: resourceFromAttributes({
         myTestAttr: 'my-test-attr',
@@ -54,9 +63,7 @@ describe('resource config', () => {
       resourceAttributes: { jumpingJacks: 25, marbles: 52 },
     };
 
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
+    const attributes = await resourceAttributesOf(config);
     expect(attributes['honeycomb.distro.version']).toEqual(VERSION);
     expect(attributes['honeycomb.distro.runtime_version']).toEqual('browser');
     expect(attributes.myTestAttr).toEqual('my-test-attr');
@@ -64,51 +71,13 @@ describe('resource config', () => {
     expect(attributes.marbles).toEqual(52);
   });
 
-  test('it should include attributes from the default resource', () => {
-    const honeycomb = new HoneycombWebSDK({});
-
-    const resourceAttributes = honeycomb.getResourceAttributes();
+  test('it should include attributes from the default resource', async () => {
+    const resourceAttributes = await resourceAttributesOf({});
     expect(resourceAttributes[ATTR_TELEMETRY_SDK_LANGUAGE]).toBeDefined();
     expect(resourceAttributes[ATTR_TELEMETRY_SDK_NAME]).toEqual(
       'opentelemetry',
     );
     expect(resourceAttributes[ATTR_TELEMETRY_SDK_VERSION]).toBeDefined();
-  });
-});
-
-describe('entry page configuration', () => {
-  test('includes entry page attributes by default', () => {
-    const honeycomb = new HoneycombWebSDK();
-    const attributes = honeycomb.getResourceAttributes();
-    expect(attributes['entry_page.path']).toEqual('/some-page');
-  });
-
-  test('does not include entry page attributes when `config.entryPageAttributes` is false', () => {
-    const config: HoneycombOptions = {
-      entryPageAttributes: false,
-    };
-
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
-    expect(attributes['entry_page.path']).toBeUndefined();
-  });
-
-  test('it respects custom config options', () => {
-    const config: HoneycombOptions = {
-      entryPageAttributes: {
-        url: true,
-        path: false,
-      },
-    };
-
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
-    expect(attributes['entry_page.url']).toEqual(
-      'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-    );
-    expect(attributes['entry_page.path']).toBeUndefined();
   });
 });
 
@@ -158,7 +127,7 @@ describe('span processor config', () => {
       spanProcessor: new TestSpanProcessorTwo(),
       spanProcessors: [
         new TestSpanProcessorOne(),
-        new SimpleSpanProcessor(exporter),
+        new SimpleSpanProcessor({ exporter: exporter }),
       ],
       // Disable JSON exporter for testing
       disableDefaultTraceExporter: true,
@@ -185,19 +154,12 @@ describe('span processor config', () => {
     trace.disable();
   });
 
-  test('it should use the BrowserAttributesSpanProcessor', () => {
+  test('it should use the DocumentSpanProcessor', () => {
     const finishedSpans = exporter.getFinishedSpans();
     expect(finishedSpans).toHaveLength(1);
     expect(finishedSpans[0].attributes).toMatchObject({
-      'browser.width': 1024,
-      'browser.height': 768,
-      'page.hash': '#the-hash',
-      'page.hostname': 'something-something.com',
-      'page.route': '/some-page',
-      'page.search': '?search_params=yes&hello=hi',
-      'page.url':
+      'browser.document.url.full':
         'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-      'url.path': '/some-page',
     });
   });
 
@@ -247,30 +209,18 @@ describe('span processor config', () => {
 });
 
 describe('disabling browser attributes', () => {
-  test('includes browser attributes by default', () => {
-    const honeycomb = new HoneycombWebSDK();
-    const attributes = honeycomb.getResourceAttributes();
-    expect(attributes['browser.name']).toEqual('WebKit');
+  test('includes the browser detector attributes by default', async () => {
+    const attributes = await resourceAttributesOf();
+    expect(attributes['user_agent.original']).toEqual(navigator.userAgent);
+    expect(attributes['browser.language']).toEqual(navigator.language);
   });
 
-  test('does not include browser attributes when `config.disableBrowserAttributes` is false', () => {
-    const config: HoneycombOptions = {
-      disableBrowserAttributes: true,
-    };
-
-    const honeycomb = new HoneycombWebSDK(config);
-
-    const attributes = honeycomb.getResourceAttributes();
-    expect(attributes['browser.name']).toBeUndefined();
-    expect(attributes['entry_page.path']).toBeUndefined();
-  });
-
-  test('does not include browser span processor when `config.disableBrowserAttributes` is false', async () => {
+  test('does not add the document URL to spans when `config.disableBrowserAttributes` is true', async () => {
     const exporter = new InMemorySpanExporter();
 
     const config: HoneycombOptions = {
       disableBrowserAttributes: true,
-      spanProcessor: new SimpleSpanProcessor(exporter),
+      spanProcessor: new SimpleSpanProcessor({ exporter: exporter }),
       // Disable JSON exporter for testing
       disableDefaultTraceExporter: true,
     };
@@ -290,10 +240,48 @@ describe('disabling browser attributes', () => {
 
     const finishedSpans = exporter.getFinishedSpans();
     expect(finishedSpans).toHaveLength(1);
-    expect(finishedSpans[0].attributes['browser.width']).toBeUndefined();
-    expect(finishedSpans[0].attributes['browser.height']).toBeUndefined();
+    expect(
+      finishedSpans[0].attributes['browser.document.url.full'],
+    ).toBeUndefined();
 
     await honeycomb.shutdown();
     trace.disable();
+  });
+});
+
+describe('document provider', () => {
+  test('a documentProvider option sets the URL on spans and logs', async () => {
+    const spans = new InMemorySpanExporter();
+    const records = new InMemoryLogRecordExporter();
+    const honeycomb = new HoneycombWebSDK({
+      skipOptionsValidation: true,
+      disableDefaultTraceExporter: true,
+      disableDefaultLogExporter: true,
+      spanProcessors: [new SimpleSpanProcessor({ exporter: spans })],
+      logRecordProcessors: [
+        new SimpleLogRecordProcessor({ exporter: records }),
+      ],
+      documentProvider: createLocationDocumentProvider({
+        sanitizeUrl: (url) => url.split('?')[0],
+      }),
+    });
+    honeycomb.start();
+
+    trace.getTracer('document-provider-testing').startSpan('span').end();
+    logs.getLogger('document-provider-testing').emit({ body: 'log' });
+
+    const expected = 'http://something-something.com/some-page';
+    expect(
+      spans.getFinishedSpans()[0].attributes['browser.document.url.full'],
+    ).toEqual(expected);
+    expect(
+      records.getFinishedLogRecords()[0].attributes[
+        'browser.document.url.full'
+      ],
+    ).toEqual(expected);
+
+    await honeycomb.shutdown();
+    trace.disable();
+    logs.disable();
   });
 });

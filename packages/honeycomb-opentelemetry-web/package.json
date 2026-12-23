@@ -24,13 +24,6 @@
       "require": "./dist/cjs/index.js",
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
-    },
-    "./experimental": {
-      "types": "./dist/types/experimental/index.d.ts",
-      "node": "./dist/cjs/experimental/index.js",
-      "require": "./dist/cjs/experimental/index.js",
-      "import": "./dist/esm/experimental/index.js",
-      "default": "./dist/esm/experimental/index.js"
     }
   },
   "files": [
@@ -59,16 +52,14 @@
     "test:update-snapshots": "vitest run -u",
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=./reports/junit.xml",
     "example:lint:all": "npm run example:install:all && eslint examples",
-    "example:install:all": "npm run example:install:custom-with-collector-ts && npm run example:install:experimental/user-interaction-instrumentation && npm run example:install:hello-world-cdn && npm run example:install:hello-world-cjs && npm run example:install:hello-world-custom-exporter && npm run example:install:hello-world-react-create-app && npm run example:install:hello-world-web",
+    "example:install:all": "npm run example:install:custom-with-collector-ts && npm run example:install:hello-world-cdn && npm run example:install:hello-world-cjs && npm run example:install:hello-world-custom-exporter && npm run example:install:hello-world-react-create-app && npm run example:install:hello-world-web",
     "example:install:custom-with-collector-ts": "cd ./examples/custom-with-collector-ts && npm ci",
-    "example:install:experimental/user-interaction-instrumentation": "cd ./examples/experimental/user-interaction-instrumentation && npm ci",
     "example:install:hello-world-cdn": "cd ./examples/hello-world-cdn && npm ci",
     "example:install:hello-world-cjs": "cd ./examples/hello-world-cjs && npm ci",
     "example:install:hello-world-custom-exporter": "cd ./examples/hello-world-custom-exporter && npm ci",
     "example:install:hello-world-react-create-app": "cd ./examples/hello-world-react-create-app && npm ci",
     "example:install:hello-world-web": "cd ./examples/hello-world-web && npm ci",
     "example:start:custom-with-collector-ts": "cd ./examples/custom-with-collector-ts && npm start",
-    "example:start:experimental/user-interaction-instrumentation": "cd ./examples/experimental/user-interaction-instrumentation && npm start",
     "example:start:hello-world-cdn": "cd ./examples/hello-world-cdn && npm start",
     "example:start:hello-world-cjs": "cd ./examples/hello-world-cjs && npm start",
     "example:start:hello-world-custom-exporter": "cd ./examples/hello-world-custom-exporter && npm start",
@@ -90,8 +81,6 @@
     "@rollup/plugin-terser": "^1.0.0",
     "@rollup/plugin-typescript": "^12.3.0",
     "@types/node": "^26.2.0",
-    "@types/shimmer": "^1.2.0",
-    "@types/ua-parser-js": "^0.7.39",
     "@vitest/coverage-v8": "^4.1.10",
     "cypress": "^15.20.1",
     "eslint": "^10.8.1",
@@ -116,35 +105,22 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.24.7",
-    "@opentelemetry/api": "~1.9.1",
-    "@opentelemetry/api-logs": "~0.220.0",
-    "@opentelemetry/auto-instrumentations-web": "^0.65.0",
-    "@opentelemetry/browser-instrumentation": "^0.6.0",
-    "@opentelemetry/core": "~2.9.0",
-    "@opentelemetry/exporter-logs-otlp-http": "^0.220.0",
-    "@opentelemetry/exporter-metrics-otlp-http": "^0.220.0",
-    "@opentelemetry/exporter-trace-otlp-http": "~0.220.0",
-    "@opentelemetry/instrumentation": "~0.220.0",
-    "@opentelemetry/opentelemetry-browser-detector": "~0.220.0",
-    "@opentelemetry/resources": "~2.9.0",
-    "@opentelemetry/sdk-logs": "~0.220.0",
-    "@opentelemetry/sdk-trace-base": "~2.9.0",
-    "@opentelemetry/sdk-trace-web": "~2.9.0",
-    "@opentelemetry/semantic-conventions": "^1.43.0",
-    "@opentelemetry/web-common": "~0.220.0",
-    "shimmer": "^1.2.1",
-    "tracekit": "^0.4.9",
-    "ua-parser-js": "^1.0.37",
-    "web-vitals": "^6.1.0"
+    "@opentelemetry/api": "~1.10.0",
+    "@opentelemetry/browser-api": "^0.4.0",
+    "@opentelemetry/browser-instrumentation": "^0.15.0",
+    "@opentelemetry/browser-sdk": "^0.11.0",
+    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-logs": "^3.1.2",
+    "@opentelemetry/sdk-trace": "^3.1.2",
+    "@opentelemetry/semantic-conventions": "^1.45.0"
   },
   "peerDependencies": {
-    "@opentelemetry/auto-instrumentations-web": "^0.65.0",
-    "@opentelemetry/context-zone": "^2.0.0"
+    "@opentelemetry/context-zone": "^3.0.0"
   },
   "peerDependenciesMeta": {
-    "@opentelemetry/auto-instrumentations-web": {
-      "optional": true
-    },
     "@opentelemetry/context-zone": {
       "optional": true
     }

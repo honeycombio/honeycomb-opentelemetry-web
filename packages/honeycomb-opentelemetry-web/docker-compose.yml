@@ -2,7 +2,7 @@ version: '3.0'
 
 services:
   collector:
-    image: otel/opentelemetry-collector:0.92.0
+    image: otel/opentelemetry-collector:0.167.0
     command: ['--config=/etc/otel-collector-config.yaml']
     volumes:
       - './smoke-tests/collector/otel-collector-config.yaml:/etc/otel-collector-config.yaml'

@@ -1,6 +1,6 @@
 /* The jsdom URL these assertions depend on is set in vitest.config.ts. */
 import { configureSpanProcessors } from '../src/configure-span-processors';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 import {
   propagation,
   ROOT_CONTEXT,
@@ -58,8 +58,8 @@ describe('configureSpanProcessors', () => {
       .getTracer('composite-span-processor-testing')
       .startSpan('A Very Important Browser Span!');
   });
-  test('Configures BatchSpanProcessor, BaggageSpanProcessor, & BrowserAttributesSpanProcessor by default', () => {
-    expect(honeycombSpanProcessors).toHaveLength(3);
+  test('Configures BaggageSpanProcessor by default', () => {
+    expect(honeycombSpanProcessors).toHaveLength(1);
 
     const bag = propagation.createBaggage({
       'app.message': { value: 'heygirl' },
@@ -79,16 +79,6 @@ describe('configureSpanProcessors', () => {
     expect(getFinishedSpans).toHaveLength(1);
     expect(getFinishedSpans[0].attributes).toMatchObject({
       'app.message': 'heygirl',
-      'browser.width': 1024,
-      'browser.height': 768,
-      'page.hash': '#the-hash',
-      'page.hostname': 'something-something.com',
-      'page.route': '/some-page',
-      'page.search': '?search_params=yes&hello=hi',
-      'page.url':
-        'http://something-something.com/some-page?search_params=yes&hello=hi#the-hash',
-      'url.path': '/some-page',
-      'session.id': expect.stringMatching(/^[a-z0-9]{32}$/),
     });
   });
 
@@ -100,7 +90,7 @@ describe('configureSpanProcessors', () => {
       spanProcessors: [testSpanProcessorOne, testSpanProcessorTwo],
     });
 
-    expect(honeycombSpanProcessors).toHaveLength(5);
+    expect(honeycombSpanProcessors).toHaveLength(3);
 
     span = trace
       .getTracer('composite-span-processor-testing')
