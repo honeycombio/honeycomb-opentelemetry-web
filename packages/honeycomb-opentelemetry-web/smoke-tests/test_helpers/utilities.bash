@@ -6,12 +6,6 @@ span_names_for() {
 	spans_from_scope_named $1 | jq '.name'
 }
 
-# Metric names for a given scope
-# Arguments: $1 - scope name
-metric_names_for() {
-	metrics_from_scope_named $1 | jq '.name'
-}
-
 # Log names for a given scope
 # Arguments: $1 - scope name
 log_bodies_for() {
@@ -48,12 +42,6 @@ spans_from_scope_named() {
 	spans_received | jq ".scopeSpans[] | select(.scope.name == \"$1\").spans[]"
 }
 
-# Metrics for a given scope
-# Arguments: $1 - scope name
-metrics_from_scope_named() {
-	metrics_received | jq ".scopeMetrics[] | select(.scope.name == \"$1\").metrics[]"
-}
-
 # Logs for a given scope
 # Arguments: $1 - scope name
 logs_from_scope_named() {
@@ -63,11 +51,6 @@ logs_from_scope_named() {
 # All spans received
 spans_received() {
 	jq ".resourceSpans[]?" ./collector/data.json
-}
-
-# All metrics received
-metrics_received() {
-	jq ".resourceMetrics[]?" ./collector/data.json
 }
 
 # All logs received

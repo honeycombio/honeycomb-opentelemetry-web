@@ -17,7 +17,6 @@ describe('errors', () => {
       apiKey: 'my-api-key',
       skipOptionsValidation: true,
       disableDefaultTraceExporter: true,
-      disableDefaultMetricExporter: true,
       disableDefaultLogExporter: true,
       webVitalsInstrumentationConfig: { enabled: false },
       navigationInstrumentationConfig: { enabled: false },

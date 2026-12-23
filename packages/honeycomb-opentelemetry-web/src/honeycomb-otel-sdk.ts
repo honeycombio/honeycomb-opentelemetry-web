@@ -13,7 +13,6 @@ import { NavigationTimingInstrumentation } from '@opentelemetry/browser-instrume
 import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 import {
   configureLogExporters,
-  configureMetricExporters,
   configureTraceExporters,
 } from './composite-exporter';
 import { configureSpanProcessors } from './configure-span-processors';
@@ -74,7 +73,6 @@ export class HoneycombWebSDK extends WebSDK {
       sampler: configureSampler(options),
       spanProcessors: configureSpanProcessors(options),
       traceExporter: configureTraceExporters(options),
-      metricExporters: configureMetricExporters(options),
       logExporters: configureLogExporters(options),
     });
 

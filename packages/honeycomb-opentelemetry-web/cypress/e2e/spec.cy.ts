@@ -8,8 +8,6 @@ describe('Smoke Tests', () => {
     });
     cy.get('[data-cy="button-trace"]').should('be.visible');
     cy.get('[data-cy="button-trace"]').click();
-    cy.get('[data-cy="button-metric"]').should('be.visible');
-    cy.get('[data-cy="button-metric"]').click();
     cy.get('[data-cy="button-log"]').should('be.visible');
     cy.get('[data-cy="button-log"]').click();
     // The error button throws on purpose; the SDK, not Cypress, should handle it.

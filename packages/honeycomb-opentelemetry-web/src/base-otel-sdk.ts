@@ -21,7 +21,6 @@ import {
   context,
   ContextManager,
   logs,
-  metrics,
   propagation,
   TextMapPropagator,
   trace,
@@ -48,11 +47,6 @@ import {
   TracerProviderOptions,
 } from '@opentelemetry/sdk-trace';
 import {
-  MeterProvider,
-  PeriodicExportingMetricReader,
-  PushMetricExporter,
-} from '@opentelemetry/sdk-metrics';
-import {
   BatchLogRecordProcessor,
   LoggerProvider,
   LogRecordExporter,
@@ -76,10 +70,6 @@ export class WebSDK {
     textMapPropagator?: TextMapPropagator;
   };
 
-  private _meterProviderConfig?: {
-    metricExporters: PushMetricExporter[];
-  };
-
   private _loggerProviderConfig?: {
     logExporters: LogRecordExporter[];
     logRecordProcessors?: LogRecordProcessor[];
@@ -93,7 +83,6 @@ export class WebSDK {
   private _autoDetectResources: boolean;
 
   private _tracerProvider?: TracerProvider;
-  private _meterProvider?: MeterProvider;
   private _loggerProvider?: LoggerProvider;
   private _serviceName?: string;
   private _serviceVersion?: string;
@@ -149,12 +138,6 @@ export class WebSDK {
         spanProcessors: spanProcessors,
         contextManager: configuration.contextManager,
         textMapPropagator: configuration.textMapPropagator,
-      };
-    }
-
-    if (configuration.metricExporters) {
-      this._meterProviderConfig = {
-        metricExporters: configuration.metricExporters,
       };
     }
 
@@ -239,19 +222,6 @@ export class WebSDK {
         }),
     );
 
-    if (this._meterProviderConfig) {
-      const readers = this._meterProviderConfig.metricExporters.map(
-        (exporter) => {
-          return new PeriodicExportingMetricReader({ exporter });
-        },
-      );
-      this._meterProvider = new MeterProvider({
-        resource: this._resource,
-        readers,
-      });
-      metrics.setGlobalMeterProvider(this._meterProvider);
-    }
-
     if (this._loggerProviderConfig) {
       const processors: LogRecordProcessor[] = [
         ...(this._loggerProviderConfig.logRecordProcessors ?? []),
@@ -295,9 +265,6 @@ export class WebSDK {
     if (this._tracerProvider) {
       promises.push(this._tracerProvider.forceFlush());
     }
-    if (this._meterProvider) {
-      promises.push(this._meterProvider.forceFlush());
-    }
     if (this._loggerProvider) {
       promises.push(this._loggerProvider.forceFlush());
     }
@@ -313,9 +280,6 @@ export class WebSDK {
     const promises: Promise<unknown>[] = [];
     if (this._tracerProvider) {
       promises.push(this._tracerProvider.shutdown());
-    }
-    if (this._meterProvider) {
-      promises.push(this._meterProvider.shutdown());
     }
     if (this._loggerProvider) {
       promises.push(this._loggerProvider.shutdown());

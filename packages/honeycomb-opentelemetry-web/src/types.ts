@@ -32,7 +32,6 @@ import {
   SpanLimits,
   SpanProcessor,
 } from '@opentelemetry/sdk-trace';
-import { PushMetricExporter } from '@opentelemetry/sdk-metrics';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
 import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
@@ -58,14 +57,11 @@ export interface WebSDKConfiguration {
   spanProcessors?: SpanProcessor[];
   timeout?: number;
   tracesTimeout?: number;
-  metricsTimeout?: number;
-  disableDefaultMetricExporter?: boolean;
   logsTimeout?: number;
   disableDefaultLogExporter?: boolean;
   traceExporter: SpanExporter;
   spanLimits: SpanLimits;
   idGenerator: IdGenerator;
-  metricExporters: PushMetricExporter[];
   logExporters: LogRecordExporter[];
   logRecordProcessors?: LogRecordProcessor[];
 }
@@ -80,9 +76,6 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Honeycomb API key for sending traces telemetry to Honeycomb. Defaults to apiKey if not set. */
   tracesApiKey?: string;
 
-  /** Honeycomb API key for sending metrics telemetry to Honeycomb. Defaults to apiKey if not set. */
-  metricsApiKey?: string;
-
   /** Honeycomb API key for sending logs telemetry to Honeycomb. Defaults to apiKey if not set. */
   logsApiKey?: string;
 
@@ -94,9 +87,6 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** The API endpoint where traces telemetry is sent. Defaults to endpoint if not set. */
   tracesEndpoint?: string;
 
-  /** The API endpoint where metrics telemetry is sent. Defaults to endpoint if not set. */
-  metricsEndpoint?: string;
-
   /** The API endpoint where logs telemetry is sent. Defaults to endpoint if not set. */
   logsEndpoint?: string;
 
@@ -107,20 +97,12 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   tracesHeaders?: { [key: string]: string };
 
   /** Optionally pass extra headers to the exporter. Commonly used if sending to a collector that requires authentication */
-  metricsHeaders?: { [key: string]: string };
-
-  /** Optionally pass extra headers to the exporter. Commonly used if sending to a collector that requires authentication */
   logsHeaders?: { [key: string]: string };
 
   /** The dataset where traces telemetry is stored in Honeycomb. Only required when using a classic API key.
    * https://docs.honeycomb.io/honeycomb-classic/#am-i-using-honeycomb-classic
    */
   dataset?: string;
-
-  /** The dataset where metrics telemetry is stored in Honeycomb. Only required when using a classic API key.
-   * https://docs.honeycomb.io/honeycomb-classic/#am-i-using-honeycomb-classic
-   */
-  metricsDataset?: string;
 
   /** The service name of the application and where traces telemetry is stored in Honeycomb.
    * Defaults to `unknown_service`
@@ -143,24 +125,8 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   /** Timeout used by the traces exporter when sending data. Overrides timeout for trace data. */
   tracesTimeout?: number;
 
-  /** Timeout used by the metrics exporter when sending data. Overrides timeout for metric data. */
-  metricsTimeout?: number;
-
   /** Timeout used by the logs exporter when sending data. Overrides timeout for log data. */
   logsTimeout?: number;
-
-  /** Provide an array of metric exporters
-   * Use this to configure custom tracing services in addition
-   * to the default Honeycomb one.
-   * E.g. You want to send data to another service.
-   */
-  metricExporters?: PushMetricExporter[];
-
-  /** Disable the default Honeycomb MetricExporter
-   * `true` Disables the default Honeycomb metric exporter, `false` enables.
-   * Defaults to 'false'.
-   */
-  disableDefaultMetricExporter?: boolean;
 
   /** Provide an array of exporters
    * Use this to configure custom tracing services in addition

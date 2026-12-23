@@ -5,17 +5,9 @@ import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrument
 import { configureResourceTiming } from '../src/configure-resource-timing';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { HoneycombOptions } from '../src/types';
-import {
-  DEFAULT_LOGS_ENDPOINT,
-  DEFAULT_METRICS_ENDPOINT,
-  DEFAULT_TRACES_ENDPOINT,
-} from '../src/util';
+import { DEFAULT_LOGS_ENDPOINT, DEFAULT_TRACES_ENDPOINT } from '../src/util';
 
-const DEFAULT_ENDPOINTS = [
-  DEFAULT_TRACES_ENDPOINT,
-  DEFAULT_METRICS_ENDPOINT,
-  DEFAULT_LOGS_ENDPOINT,
-];
+const DEFAULT_ENDPOINTS = [DEFAULT_TRACES_ENDPOINT, DEFAULT_LOGS_ENDPOINT];
 
 /** Reads the config back off a constructed instrumentation. */
 const configOf = (instrumentation: unknown) =>
@@ -146,7 +138,6 @@ describe('configureResourceTiming', () => {
 
     expect(config.ignoreUrls).toEqual([
       'http://localhost:4318/v1/traces',
-      'http://localhost:4318/v1/metrics',
       'http://localhost:4318/v1/logs',
     ]);
   });

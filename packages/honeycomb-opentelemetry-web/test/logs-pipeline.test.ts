@@ -54,14 +54,13 @@ describe('configureLogExporters', () => {
 });
 
 describe('logger provider config', () => {
-  /* Keep the SDK under test focused on the logs pipeline: the trace and metric
-   * exporters would otherwise attempt to reach the network from jsdom. */
+  /* Keep the SDK under test focused on the logs pipeline: the trace
+   * exporter would otherwise attempt to reach the network from jsdom. */
   const baseOptions: HoneycombOptions = {
     apiKey: 'my-api-key',
     serviceName: 'logs-pipeline-test',
     skipOptionsValidation: true,
     disableDefaultTraceExporter: true,
-    disableDefaultMetricExporter: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
     navigationInstrumentationConfig: { enabled: false },

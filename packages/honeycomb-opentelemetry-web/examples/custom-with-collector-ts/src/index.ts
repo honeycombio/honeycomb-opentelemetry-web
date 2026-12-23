@@ -1,4 +1,4 @@
-import { context, logs, metrics, propagation, trace } from '@opentelemetry/api';
+import { context, logs, propagation, trace } from '@opentelemetry/api';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
 import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
 import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
@@ -59,14 +59,6 @@ const onClick = () => {
       span.end();
     });
   });
-};
-
-const metricButton = () => {
-  const button = document.getElementById('button-metric') as HTMLButtonElement;
-
-  button.onclick = () => {
-    metrics.getMeter('meter').createCounter('clicks').add(1);
-  };
 };
 
 const logButton = () => {
@@ -141,7 +133,6 @@ const setupXHRCall = () => {
 const main = () => {
   const sdk = tracing();
   trackButton(onClick);
-  metricButton();
   logButton();
   errorButton();
   flushButton(() => {
