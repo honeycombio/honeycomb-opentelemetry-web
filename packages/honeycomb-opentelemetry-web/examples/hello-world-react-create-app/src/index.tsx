@@ -10,12 +10,11 @@ import {
   useParams,
 } from 'react-router-dom';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
-import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import { ReactRouterSpanProcessor } from './reactRouterSpanProcessor';
-
-const configDefaults = {
-  ignoreNetworkEvents: true,
-};
 
 const Name = () => {
   const { name } = useParams();
@@ -75,11 +74,10 @@ try {
     serviceName: 'hny-web-distro-example:hello-world-react-create-app',
     webVitalsInstrumentationConfig: { includeAttribution: true },
     instrumentations: [
-      getWebAutoInstrumentations({
-        '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-        '@opentelemetry/instrumentation-fetch': configDefaults,
-        '@opentelemetry/instrumentation-document-load': configDefaults,
-      }),
+      new DocumentLoadInstrumentation(),
+      new FetchInstrumentation(),
+      new XhrInstrumentation(),
+      new UserActionInstrumentation(),
     ], // add automatic instrumentation
     spanProcessors: [new ReactRouterSpanProcessor({ router })],
   });

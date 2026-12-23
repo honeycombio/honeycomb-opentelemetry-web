@@ -1,12 +1,11 @@
 import { context, logs, metrics, propagation, trace } from '@opentelemetry/api';
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
-import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 
 const tracing = (): HoneycombWebSDK => {
-  const configDefaults = {
-    ignoreNetworkEvents: true,
-  };
-
   const sdk = new HoneycombWebSDK({
     // To send direct to Honeycomb, set API Key and comment out endpoint
     // apiKey: 'api-key',
@@ -18,11 +17,10 @@ const tracing = (): HoneycombWebSDK => {
     resourceAttributes: { 'app.environment': 'development' },
     instrumentations: [
       // add auto-instrumentation
-      getWebAutoInstrumentations({
-        '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-        '@opentelemetry/instrumentation-fetch': configDefaults,
-        '@opentelemetry/instrumentation-document-load': configDefaults,
-      }),
+      new DocumentLoadInstrumentation(),
+      new FetchInstrumentation(),
+      new XhrInstrumentation(),
+      new UserActionInstrumentation(),
     ],
   });
   sdk.start();

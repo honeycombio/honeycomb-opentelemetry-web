@@ -9,7 +9,7 @@ Honeycomb wrapper for [OpenTelemetry](https://opentelemetry.io) in the browser. 
 Latest release:
 
 * built with OpenTelemetry JS [Stable v3.1.2](https://github.com/open-telemetry/opentelemetry-js/releases/tag/v3.1.2), [Experimental v0.302.0](https://github.com/open-telemetry/opentelemetry-js/releases/tag/experimental%2Fv0.302.0), [API v1.10.0](https://github.com/open-telemetry/opentelemetry-js/releases/tag/api%2Fv1.10.0), [Semantic Conventions v1.45.0](https://github.com/open-telemetry/opentelemetry-js/releases/tag/semconv%2Fv1.45.0)
-* compatible with OpenTelemetry Auto-Instrumentations for Web [~0.49.0](https://github.com/open-telemetry/opentelemetry-js-contrib/releases/tag/auto-instrumentations-web-v0.49.0)
+* instrumented with OpenTelemetry Browser Instrumentation [~0.15.0](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation)
 
 This package sets up OpenTelemetry for tracing, using our recommended practices, including:
 
@@ -39,7 +39,7 @@ This project provides a convenient distribution of all the code required to get 
 1. Install this library:
 
 ```sh
-npm install @honeycombio/opentelemetry-web @opentelemetry/auto-instrumentations-web
+npm install @honeycombio/opentelemetry-web @opentelemetry/browser-instrumentation
 ```
 
 2. [Get a Honeycomb API key](https://docs.honeycomb.io/get-started/configure/environments/manage-api-keys/#find-api-keys).
@@ -48,13 +48,22 @@ npm install @honeycombio/opentelemetry-web @opentelemetry/auto-instrumentations-
 
 ```js
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
-import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 
 const sdk = new HoneycombWebSDK({
   // endpoint: "https://api.eu1.honeycomb.io/v1/traces", // Send to EU instance of Honeycomb. Defaults to sending to US instance.
   apiKey: 'api-key-goes-here',
   serviceName: 'your-great-browser-application',
-  instrumentations: [getWebAutoInstrumentations()], // add automatic instrumentation
+  // add automatic instrumentation
+  instrumentations: [
+    new DocumentLoadInstrumentation(),
+    new FetchInstrumentation(),
+    new XhrInstrumentation(),
+    new UserActionInstrumentation(),
+  ],
 });
 sdk.start();
 ```
@@ -203,12 +212,14 @@ These instrumentations are marked experimental upstream, so their event names an
 
 ## Auto-instrumentation
 
-The SDK reports web vitals and errors on its own. Here is a list of what else gets instrumented by including `getWebAutoInstrumentations` in the list of instrumentations while initializing the SDK:
+The SDK reports web vitals and errors on its own. Add these instrumentations from [`@opentelemetry/browser-instrumentation`](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation) to the list of instrumentations while initializing the SDK:
 
-* [Document & resource loading instrumentation](https://github.com/open-telemetry/opentelemetry-js-contrib/tree/main/packages/instrumentation-document-load)
-* [Fetch request instrumentation](https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation-fetch)
-* [XML HTTP request instrumentation](https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation-xml-http-request)
-* [User interaction instrumentation](https://github.com/open-telemetry/opentelemetry-js-contrib/tree/main/packages/instrumentation-user-interaction)
+* [Document load](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation/src/document-load): one `documentLoad` span per page load.
+* [Fetch](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation/src/fetch): a client span per `fetch()` call.
+* [XHR](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation/src/xhr): a client span per `XMLHttpRequest`.
+* [User action](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation/src/user-action): a `browser.user_action.click` log event per click.
+
+Don't also register the classic instrumentations from `@opentelemetry/auto-instrumentations-web`, `@opentelemetry/instrumentation-fetch` or `@opentelemetry/instrumentation-xml-http-request`. They patch the same browser APIs, so every request would be recorded twice.
 
 ## Fields emitted
 

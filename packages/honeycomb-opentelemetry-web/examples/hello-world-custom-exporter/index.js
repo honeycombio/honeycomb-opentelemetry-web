@@ -1,12 +1,11 @@
 import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
 import { trace } from '@opentelemetry/api';
-import { getWebAutoInstrumentations } from '@opentelemetry/auto-instrumentations-web';
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
+import { FetchInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import { XhrInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import { ZoneContextManager } from '@opentelemetry/context-zone';
 import { ConsoleSpanExporter } from '@opentelemetry/sdk-trace';
-
-const configDefaults = {
-  ignoreNetworkEvents: true,
-};
 
 const main = () => {
   // Initialize Honeycomb SDK
@@ -17,12 +16,10 @@ const main = () => {
     serviceName: 'hny-web-distro-example:hello-world-web', // Replace with your application name. Honeycomb will name your dataset using this variable.
     debug: true,
     instrumentations: [
-      getWebAutoInstrumentations({
-        // load custom configuration for xml-http-request instrumentation
-        '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-        '@opentelemetry/instrumentation-fetch': configDefaults,
-        '@opentelemetry/instrumentation-document-load': configDefaults,
-      }),
+      new DocumentLoadInstrumentation(),
+      new FetchInstrumentation(),
+      new XhrInstrumentation(),
+      new UserActionInstrumentation(),
     ],
     contextManager: new ZoneContextManager(),
     webVitalsInstrumentationConfig: {

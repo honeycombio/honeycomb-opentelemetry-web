@@ -1,10 +1,16 @@
 import { HoneycombOptions } from './types';
 import { HoneycombWebSDK } from './honeycomb-otel-sdk';
 
+import { DocumentLoadInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/document-load';
 import {
-  getWebAutoInstrumentations,
-  InstrumentationConfigMap,
-} from '@opentelemetry/auto-instrumentations-web';
+  FetchInstrumentation,
+  FetchInstrumentationConfig,
+} from '@opentelemetry/browser-instrumentation/experimental/fetch';
+import { UserActionInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/user-action';
+import {
+  XhrInstrumentation,
+  XhrInstrumentationConfig,
+} from '@opentelemetry/browser-instrumentation/experimental/xhr';
 import {
   context,
   Context,
@@ -22,18 +28,24 @@ import { defaultSessionProvider } from './default-session-provider';
  *
  * Here we're making the assumption that we need to be able to:
  * - Initialize the HoneycombWebSDK
- * - We want the auto instrumentation from the meta package
+ * - We want document load, fetch, XHR and user action instrumentation
  * - Create a custom span.
  */
 export function configureHoneycombSDK(
   options: HoneycombOptions,
-  instrumentationOptions: InstrumentationConfigMap,
+  instrumentationOptions: {
+    fetch?: FetchInstrumentationConfig;
+    xhr?: XhrInstrumentationConfig;
+  } = {},
   tracerName = options.serviceName || 'tracer',
 ) {
   const sessionProvider = options.sessionProvider ?? defaultSessionProvider;
   options.instrumentations = [
     ...(options.instrumentations || []),
-    getWebAutoInstrumentations(instrumentationOptions),
+    new DocumentLoadInstrumentation(),
+    new FetchInstrumentation(instrumentationOptions.fetch),
+    new XhrInstrumentation(instrumentationOptions.xhr),
+    new UserActionInstrumentation(),
   ];
 
   const honeycombWebSDK = new HoneycombWebSDK(options);

@@ -27,10 +27,6 @@
     <!-- Scripts here. Don't remove ↓ -->
     <script src="../dist/umd/index.js"></script>
     <script>
-      const configDefaults = {
-        ignoreNetworkEvents: true,
-      };
-
       // Your session logic is probably based on cookies or local storage.
       // But for this example, we will use a random ID generator and call 5 jokes a session.
       const getJokeCountSessionProvider = (MAX_JOKES = 5) => {
@@ -80,10 +76,9 @@
         };
 
         const instOpts = {
-          // load custom configuration for xml-http-request instrumentation
-          '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-          '@opentelemetry/instrumentation-fetch': configDefaults,
-          '@opentelemetry/instrumentation-document-load': configDefaults,
+          // custom configuration for the fetch and XHR instrumentations
+          fetch: {},
+          xhr: {},
         };
 
         const sdk = window.HNY.configureHoneycombSDK(

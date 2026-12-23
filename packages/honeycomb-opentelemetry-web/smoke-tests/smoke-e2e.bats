@@ -3,10 +3,11 @@
 load test_helpers/utilities
 
 CONTAINER_NAME="app-hello-world-web"
-DOCUMENT_LOAD_SCOPE="@opentelemetry/instrumentation-document-load"
+DOCUMENT_LOAD_SCOPE="@opentelemetry/browser-instrumentation/document-load"
 WEB_VITALS_SCOPE="@opentelemetry/browser-instrumentation/web-vitals"
-FETCH_SCOPE="@opentelemetry/instrumentation-fetch"
-XHR_SCOPE="@opentelemetry/instrumentation-xml-http-request"
+FETCH_SCOPE="@opentelemetry/browser-instrumentation/fetch"
+XHR_SCOPE="@opentelemetry/browser-instrumentation/xhr"
+USER_ACTION_SCOPE="@opentelemetry/browser-instrumentation/user-action"
 ERRORS_SCOPE="@opentelemetry/browser-instrumentation/errors"
 
 CUSTOM_TRACER_NAME="click-tracer"
@@ -80,18 +81,12 @@ teardown_file() {
 
 @test "SDK telemetry includes SampleRate key on spans" {
   result=$(span_attributes_for ${DOCUMENT_LOAD_SCOPE} | jq "select(.key == \"SampleRate\").value.intValue")
-  assert_equal "$result" '"1"
-"1"
-"1"
-"1"'
+  assert_equal "$result" '"1"'
 }
 
-@test "Auto instrumentation produces 4 document load spans" {
+@test "Document load instrumentation produces one documentLoad span" {
   result=$(span_names_for ${DOCUMENT_LOAD_SCOPE})
-  assert_equal "$result" '"documentFetch"
-"resourceFetch"
-"resourceFetch"
-"documentLoad"'
+  assert_equal "$result" '"documentLoad"'
 }
 
 @test "Auto instrumentation adds session.id attribute" {
@@ -107,6 +102,15 @@ teardown_file() {
 @test "Auto instrumentation produces XHR span" {
   result=$(span_names_for ${XHR_SCOPE})
   assert_equal "$result" '"GET"'
+}
+
+# The flush click can land after the last export, so only the first six are asserted.
+@test "User action instrumentation emits a click log event per button click" {
+  result=$(log_event_names_for ${USER_ACTION_SCOPE} | uniq)
+  assert_equal "$result" '"browser.user_action.click"'
+
+  selectors=$(log_attributes_for ${USER_ACTION_SCOPE} | jq -r 'select(.key == "browser.css_selector").value.stringValue' | head -6 | tr '\n' ' ')
+  assert_equal "$selectors" '#button-trace #button-metric #button-log #button-error #loadDadJokeFetch #loadDadJokeXHR '
 }
 
 ## tests on custom instrumentation ##

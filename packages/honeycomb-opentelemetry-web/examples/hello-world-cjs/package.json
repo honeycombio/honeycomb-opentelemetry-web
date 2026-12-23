@@ -18,7 +18,7 @@
   "dependencies": {
     "@honeycombio/opentelemetry-web": "file:../..",
     "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/auto-instrumentations-web": "^0.71.1"
+    "@opentelemetry/browser-instrumentation": "^0.15.0"
   },
   "devDependencies": {
     "chokidar": "^5.0.0",

@@ -1,11 +1,16 @@
 const { HoneycombWebSDK } = require('@honeycombio/opentelemetry-web');
 const {
-  getWebAutoInstrumentations,
-} = require('@opentelemetry/auto-instrumentations-web');
-
-const configDefaults = {
-  ignoreNetworkEvents: true,
-};
+  DocumentLoadInstrumentation,
+} = require('@opentelemetry/browser-instrumentation/experimental/document-load');
+const {
+  FetchInstrumentation,
+} = require('@opentelemetry/browser-instrumentation/experimental/fetch');
+const {
+  UserActionInstrumentation,
+} = require('@opentelemetry/browser-instrumentation/experimental/user-action');
+const {
+  XhrInstrumentation,
+} = require('@opentelemetry/browser-instrumentation/experimental/xhr');
 
 const main = () => {
   // Initialize base OTel WebSDK
@@ -16,11 +21,10 @@ const main = () => {
     serviceName: 'hny-web-distro-example:hello-world-cjs',
     debug: true,
     instrumentations: [
-      getWebAutoInstrumentations({
-        '@opentelemetry/instrumentation-xml-http-request': configDefaults,
-        '@opentelemetry/instrumentation-fetch': configDefaults,
-        '@opentelemetry/instrumentation-document-load': configDefaults,
-      }),
+      new DocumentLoadInstrumentation(),
+      new FetchInstrumentation(),
+      new XhrInstrumentation(),
+      new UserActionInstrumentation(),
     ], // add auto-instrumentation
   });
   sdk.start();
