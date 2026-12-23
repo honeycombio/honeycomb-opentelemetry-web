@@ -65,7 +65,6 @@ export class WebSDK {
 
 export class HoneycombWebSDK extends WebSDK {}
 
-export class WebVitalsInstrumentation extends InertInstrumentation {}
 export class UserInteractionInstrumentation extends InertInstrumentation {}
 
 export class BaggageSpanProcessor {

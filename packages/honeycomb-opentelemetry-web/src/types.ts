@@ -35,7 +35,7 @@ import {
 import { PushMetricExporter } from '@opentelemetry/sdk-metrics';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
-import { WebVitalsInstrumentationConfig } from './web-vitals-autoinstrumentation';
+import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 
@@ -241,8 +241,14 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    */
   entryPageAttributes?: false | EntryPageConfig;
 
-  /** Config options for web vitals instrumentation. Enabled by default. */
-  webVitalsInstrumentationConfig?: WebVitalsInstrumentationConfig;
+  /**
+   * Config options for web vitals instrumentation. Enabled by default.
+   *
+   * Emits a `browser.web_vital` log event for each of CLS, INP, LCP, FCP and TTFB.
+   */
+  webVitalsInstrumentationConfig?: WebVitalsInstrumentationConfig & {
+    enabled?: boolean;
+  };
   /**
    * Config options for errors instrumentation. Enabled by default.
    *

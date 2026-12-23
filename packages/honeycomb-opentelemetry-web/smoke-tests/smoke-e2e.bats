@@ -4,7 +4,7 @@ load test_helpers/utilities
 
 CONTAINER_NAME="app-hello-world-web"
 DOCUMENT_LOAD_SCOPE="@opentelemetry/instrumentation-document-load"
-WEB_VITALS_SCOPE="@honeycombio/instrumentation-web-vitals"
+WEB_VITALS_SCOPE="@opentelemetry/browser-instrumentation/web-vitals"
 FETCH_SCOPE="@opentelemetry/instrumentation-fetch"
 XHR_SCOPE="@opentelemetry/instrumentation-xml-http-request"
 ERRORS_SCOPE="@opentelemetry/browser-instrumentation/errors"
@@ -134,9 +134,14 @@ teardown_file() {
 "alice"'
 }
 
-@test "Auto instrumentation produces web vitals spans" {
-  result=$(span_names_for ${WEB_VITALS_SCOPE})
-  assert_not_empty "$result"
+# LCP is final at the first click. CLS and INP depend on when Chrome reports
+# them, so they are not asserted.
+@test "Web vitals instrumentation emits browser.web_vital log events for FCP, LCP and TTFB" {
+  result=$(log_event_names_for ${WEB_VITALS_SCOPE} | uniq)
+  assert_equal "$result" '"browser.web_vital"'
+
+  names=$(log_attributes_for ${WEB_VITALS_SCOPE} | jq -r 'select(.key == "browser.web_vital.name").value.stringValue' | grep -E '^(fcp|lcp|ttfb)$' | sort | uniq | tr '\n' ' ')
+  assert_equal "$names" 'fcp lcp ttfb '
 }
 
 @test "Errors instrumentation emits an exception log event for an uncaught error" {

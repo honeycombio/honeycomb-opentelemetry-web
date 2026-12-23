@@ -70,14 +70,14 @@ describe('non-browser entry point', () => {
   });
 
   it('Logs an inert notice when the caller creates an instrumentation.', () => {
-    new nodeEntry.WebVitalsInstrumentation();
+    new nodeEntry.UserInteractionInstrumentation();
 
     const notices = debug.mock.calls
       .map((call) => String(call[0]))
       .filter((message) => message.includes('@honeycombio/opentelemetry-web'));
 
     expect(notices).toHaveLength(1);
-    expect(notices[0]).toContain('WebVitalsInstrumentation');
+    expect(notices[0]).toContain('UserInteractionInstrumentation');
   });
 
   it('Starts the SDK and throws no error.', () => {

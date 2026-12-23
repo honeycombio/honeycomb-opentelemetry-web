@@ -26,15 +26,10 @@ const main = () => {
     ],
     contextManager: new ZoneContextManager(),
     webVitalsInstrumentationConfig: {
-      vitalsToTrack: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
       // Report vitals for soft navigations as well as the initial page load.
       // Chromium 151+ only; other browsers ignore the option, so setting it
       // everywhere is safe.
-      cls: { reportSoftNavs: true },
-      fcp: { reportSoftNavs: true },
-      inp: { reportSoftNavs: true },
-      lcp: { reportSoftNavs: true },
-      ttfb: { reportSoftNavs: true },
+      reportSoftNavs: true,
     },
     traceExporters: [new ConsoleSpanExporter()],
   });

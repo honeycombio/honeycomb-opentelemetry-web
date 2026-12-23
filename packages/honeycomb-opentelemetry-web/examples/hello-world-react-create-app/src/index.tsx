@@ -73,10 +73,7 @@ try {
     debug: true,
     apiKey: 'api-key-goes-here',
     serviceName: 'hny-web-distro-example:hello-world-react-create-app',
-    webVitalsInstrumentationConfig: {
-      vitalsToTrack: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
-      inp: { includeTimingsAsSpans: true },
-    },
+    webVitalsInstrumentationConfig: { includeAttribution: true },
     instrumentations: [
       getWebAutoInstrumentations({
         '@opentelemetry/instrumentation-xml-http-request': configDefaults,

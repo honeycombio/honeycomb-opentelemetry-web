@@ -53,12 +53,7 @@ const main = () => {
       }),
     ],
     contextManager: new ZoneContextManager(),
-    webVitalsInstrumentationConfig: {
-      vitalsToTrack: ['CLS', 'FCP', 'INP', 'LCP', 'TTFB'],
-      lcp: {
-        dataAttributes: ['hello', 'barBiz'],
-      },
-    },
+    webVitalsInstrumentationConfig: { includeAttribution: true },
     localVisualizations: true,
     sessionProvider: sessionProvider,
   });

@@ -3,7 +3,7 @@ import { HoneycombOptions } from './types';
 import { configureDebug } from './honeycomb-debug';
 import { configureSampler } from './deterministic-sampler';
 import { validateOptionsWarnings } from './validate-options';
-import { WebVitalsInstrumentation } from './web-vitals-autoinstrumentation';
+import { WebVitalsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { NavigationTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
 import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';

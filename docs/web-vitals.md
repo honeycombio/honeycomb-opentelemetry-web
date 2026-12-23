@@ -1,341 +1,65 @@
 # Web Vitals
 
-By default, Honeycomb includes events for all web vitals except [first-input-delay](https://web.dev/articles/fid). First-input-delay is set to be replaced by interaction-to-next-paint as a core web vital in March 2024.
+The `HoneycombWebSDK` reports [Core Web Vitals](https://web.dev/articles/vitals) by default: CLS, INP and LCP, plus FCP and TTFB. They come from the upstream [web vitals instrumentation](https://github.com/open-telemetry/opentelemetry-browser/tree/main/packages/instrumentation/src/web-vitals) in `@opentelemetry/browser-instrumentation`, which uses Google's [`web-vitals`](https://github.com/GoogleChrome/web-vitals) library.
 
-## Initialize Instrumentation
+Each vital is a `browser.web_vital` log event with severity `INFO`. The event's timestamp is when the vital happened, such as the LCP render time or the INP interaction.
 
-This instrumentation is automatically initialized with the `HoneycombWebSDK`. To disable the instrumentation, use the following config:
+## Configure the instrumentation
+
+`webVitalsInstrumentationConfig` accepts upstream's options, plus `enabled`:
 
 ```js
-import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web'
+import { HoneycombWebSDK } from '@honeycombio/opentelemetry-web';
 
 const sdk = new HoneycombWebSDK({
   serviceName: 'my-app',
   webVitalsInstrumentationConfig: {
-    enabled: false,
+    includeAttribution: true,
+    reportSoftNavs: true,
   },
 });
 ```
 
-## Vitals Attributes
+| name                  | type                     | default | description                                                                                                                      |
+|-----------------------|--------------------------|---------|----------------------------------------------------------------------------------------------------------------------------------|
+| enabled               | boolean                  | `true`  | Set to `false` to turn the instrumentation off.                                                                                  |
+| includeAttribution    | boolean                  | `false` | Experimental. Adds the `browser.web_vital.inp.*` attributes to INP events.                                                       |
+| includeRawAttribution | boolean                  | `false` | Experimental. Sets the event body to the JSON of `web-vitals`' attribution object, for every vital.                              |
+| reportAllChanges      | boolean                  | `false` | Reports CLS, INP and LCP each time their value changes. `web-vitals` recommends this for debugging only.                         |
+| reportSoftNavs        | boolean                  | `false` | Reports vitals again after each soft navigation, and adds `browser.web_vital.navigation_url`. Chromium 151+; others ignore it.   |
+| sanitizeUrl           | `(url: string) => string` | n/a    | Rewrites `browser.web_vital.navigation_url` and INP script URLs before they're sent.                                             |
 
-All vitals have the following attributes, they will each be namespaced by the name of the vital:
+## Attributes
 
-```ts
-/**
- * The name of the vital (in acronym form).
- */
-"name": 'CLS' | 'FCP' | 'INP' | 'LCP' | 'TTFB';
+Every `browser.web_vital` event has:
 
-/**
- * The rating as to whether the metric value is within the "good",
- * "needs improvement", or "poor" thresholds of the metric.
- */
-"<vital-rating>.rating": "good" | "needs-improvement" | "poor"
+| name                                 | description                                                                  | example                  |
+|--------------------------------------|------------------------------------------------------------------------------|--------------------------|
+| `browser.web_vital.name`             | The vital, in lowercase.                                                     | `lcp`                    |
+| `browser.web_vital.value`            | The vital's value, in milliseconds, or unitless for CLS.                     | `1840.5`                 |
+| `browser.web_vital.delta`            | The change since the last report for the same `id`.                          | `1840.5`                 |
+| `browser.web_vital.rating`           | `good`, `needs-improvement` or `poor`.                                       | `good`                   |
+| `browser.web_vital.id`               | A unique ID for this vital on this page.                                     |                          |
+| `browser.web_vital.navigation_type`  | How the page was reached.                                                    | `navigate`               |
+| `browser.web_vital.navigation_id`    | The browser's navigation ID, when it exposes one.                            |                          |
+| `browser.web_vital.navigation_url`   | The URL of the soft navigation, with `reportSoftNavs` only.                  | `https://example.com/a`  |
 
-"<vital-id>.id": string;
+With `includeAttribution`, INP events also have:
 
-/**
- * The navigation the metric belongs to. `soft-navigation` appears only when
- * you enable soft navigations; see "Soft Navigations" below.
- */
-"<vital>.navigation_type": "navigate" | "reload" | "back-forward" | "back-forward-cache" | "prerender" | "restore" | "soft-navigation";
+| name                                                       | description                                                  |
+|------------------------------------------------------------|--------------------------------------------------------------|
+| `browser.web_vital.inp.interaction_target`                 | CSS selector of the element the user interacted with.        |
+| `browser.web_vital.inp.interaction_type`                   | `pointer` or `keyboard`.                                     |
+| `browser.web_vital.inp.input_delay`                        | Time from the interaction to the start of its handlers.      |
+| `browser.web_vital.inp.processing_duration`                | Time the event handlers ran.                                 |
+| `browser.web_vital.inp.presentation_delay`                 | Time from the end of the handlers to the next paint.         |
+| `browser.web_vital.inp.next_paint_time`                    | When the next paint happened.                                |
+| `browser.web_vital.inp.load_state`                         | The document's load state at the interaction.                |
+| `browser.web_vital.inp.longest_script.invoker`             | What started the longest script during the interaction.      |
+| `browser.web_vital.inp.longest_script.source_url`          | The longest script's URL.                                    |
+| `browser.web_vital.inp.longest_script.source_function_name`| The longest script's function name.                          |
+| `browser.web_vital.inp.longest_script.duration`            | How long the longest script ran.                             |
+| `browser.web_vital.inp.longest_script.subpart`             | Which INP phase the longest script ran in.                   |
+| `browser.web_vital.inp.longest_script.intersecting_duration` | How much of the longest script overlapped the interaction. |
 
-/**
- * Identifier of the navigation the metric belongs to. Tells soft navigations
- * apart within one page load.
- */
-"<vital>.navigation_id": number;
-
-/**
- * URL of the navigation the metric belongs to. web-vitals can report a metric
- * after a later navigation begins, so prefer this over the URL at export time.
- */
-"<vital>.navigation_url": string;
-
-/**
- * Time origin for the metric, relative to the page's time origin. 0 for a hard
- * navigation, the soft navigation's start otherwise.
- */
-"<vital>.navigation_start_time": DOMHighResTimeStamp;
-
-/**
- * For a soft navigation, the `interactionId` of the interaction that triggered
- * it. Links the metric to that interaction.
- */
-"<vital>.navigation_interaction_id": number;
-```
-
-### [Cumulative Layout Score](https://web.dev/articles/cls) attributes
-
-```ts
-/* Shared fields */
-"cls.name": "CLS",
-"cls.rating": "good" | "needs-improvement" | "poor",
-"cls.id": string;
-"cls.value": number;
-"cls.delta": number;
-
- /**
- * A selector identifying the first element (in document order) that
- * shifted when the single largest layout shift contributing to the page's
- * CLS score occurred.
- */
-"cls.largest_shift_target": string
-
-/* if available, the data-attribute on the largest shift target. Otherwise, an alias for cls.largest_shift_target */
-"cls.element": attribution.largestShiftTarget
-
-/**
- * The time when the single largest layout shift contributing to the page's
- * CLS score occurred. The number of milliseconds elapsed since navigation.
- * [OPEN QUESTION] should this be cls.elapsed_time? or have something as an
- * alias? it records the ms since navigation (performance.timeOrigin) — it
- * isn't a timestamp as a DateTime
- */
-"cls.largest_shift_time": DOMHighResTimeStamp;
-
-/**
- * The layout shift score of the single largest layout shift contributing to
- * the page's CLS score.
- */
-"cls.largest_shift_value": number;
-
-/**
- * The loading state of the document at the time when the largest layout
- * shift contribution to the page's CLS score occurred (see
- * https://github.com/GoogleChrome/web-vitals?tab=readme-ov-file#loadstate
- * for details).
- */
-"cls.load_state": LoadState
-
-/* attribution.largestShiftEntry.hadRecentInput */
-"cls.had_recent_input": boolean;
-
-```
-
-**Span Timing:** The span represents the CLS session window from the first layout shift to the last layout shift. The start time is when the first shift occurred, and the end time is when the last shift occurred. `LayoutShift` entries always have `duration: 0` according to the [Layout Instability API specification](https://wicg.github.io/layout-instability/). When CLS = 0 (no shifts), a zero-duration span is created at time origin.
-
-### [Largest Contentful Paint](https://web.dev/articles/lcp) attributes
-
-```ts
-/** Shared fields */
-"lcp.name": "LCP",
-"lcp.rating": "good" | "needs-improvement" | "poor",
-"lcp.id": string;
-"lcp.value": number;
-"lcp.delta": number;
-
-/**
-* if available, the data attribute on the element corresponding to the largest
-* contentful paint for the page. Otherwise, its selector.
-*/
-"lcp.element": string;
-
-/**
- * The URL (if applicable) of the LCP image resource. If the LCP element
- * is a text node, this value will not be set.
- */
-"lcp.url": string;
-
-/**
- * The time from when the user initiates loading the page until when the
- * browser receives the first byte of the response (a.k.a. TTFB). See
- * [Optimize LCP](https://web.dev/articles/optimize-lcp) for details.
- */
-
-"lcp.time_to_first_byte": number;
-/**
- * The delta between TTFB and when the browser starts loading the LCP
- * resource (if there is one, otherwise 0). See [Optimize
- * LCP](https://web.dev/articles/optimize-lcp) for details.
- */
-"lcp.resource_load_delay": number;
-
-/**
- * The total time it takes to load the LCP resource itself (if there is one,
- * otherwise 0). See [Optimize LCP](https://web.dev/articles/optimize-lcp) for
- * details.
- */
-"lcp.resource_load_time": number;
-
-/**
- * The delta between when the LCP resource finishes loading until the LCP
- * element is fully rendered. See [Optimize
- * LCP](https://web.dev/articles/optimize-lcp) for details.
- */
-"lcp.element_render_delay": number;
-
-```
-
-**Span Timing:** The span represents the LCP loading lifecycle. The start time is when the LCP resource started loading (`loadTime`), and the end time is when the LCP element rendering began (`renderTime`). For text-only LCP elements, `loadTime` is `0` since there is no resource to load. The span duration represents the time to load and render the LCP element.
-
-### [Interaction to Next Paint](https://web.dev/articles/optimize-inp) attributes
-
-```ts
-/** Shared fields */
-"inp.name": "INP",
-"inp.rating": "good" | "needs-improvement" | "poor",
-"inp.id": string;
-/* How long from the user interaction until the next paint */
-"inp.value": number;
-"inp.delta": number;
-
-/**
- *
- * Either a selector identifying the element that the user interacted with for
- * the event corresponding to INP or its data-attribute (when `dataAttribute`
- * option is set in the config). This element will be the `target` of the
- * `event` dispatched.
- */
-"inp.element": string;
-
-/**
- * The `type` of the `event` dispatched corresponding to INP.
- */
-"inp.event_type": string;
-
-/**
- * The loading state of the document at the time when the event corresponding
- * to INP occurred (see `LoadState` for details). If the interaction occurred
- * while the document was loading and executing script (e.g. usually in the
- * `dom-interactive` phase) it can result in long delays.
- */
-"inp.load_state": LoadState;
-}
-
-```
-
-**Span Timing:** The span represents the user interaction timing. The start time is when the user interaction began (`interactionTime`), and the end time is when the next paint completed (`interactionTime + inp.value`). The span duration represents the total time from interaction to next paint.
-
-### [First Contentful Paint](https://web.dev/articles/fcp) attributes
-
-```ts
-/** Shared fields */
-"fcp.name": "FCP",
-"fcp.rating": "good" | "needs-improvement" | "poor",
-"fcp.id": string;
-/** FCP specific fields */
-"fcp.value": number;
-"fcp.delta": number;
-/**
- * The time from when the user initiates loading the page until when the
- * browser receives the first byte of the response (a.k.a. TTFB).
- */
-"fcp.time_to_first_byte": number;
-
-/**
- * The delta between TTFB and the first contentful paint (FCP).
- */
-"fcp.time_since_first_byte": number;
-
-/**
- * The loading state of the document at the time when FCP `occurred (see
- * `LoadState` for details). Ideally, documents can paint before they finish
- * loading (e.g. the `loading` or `dom-interactive` phases).
- */
-"fcp.load_state": LoadState;
-
-```
-
-**Span Timing:** The span represents the time from when the user first sees the page to when the first contentful paint occurs. For normal pages, this starts at navigation start (`performance.timeOrigin`). For prerendered pages, this starts at activation time (`activationStart`) when the user actually sees the page. The end time is when FCP occurred. The span duration equals `fcp.value`.
-
-### [Time to First Byte](https://web.dev/articles/ttfb) attributes
-
-```js
-/** Shared fields */
-"ttfb.name": "TTFB",
-"ttfb.rating": "good" | "needs-improvement" | "poor",
-"ttfb.id": string;
-/** TTFB specific fields */
-"ttfb.value": number;
-"ttfb.delta": number;
-
-/**
- * The total time from when the user initiates loading the page to when the
- * DNS lookup begins. This includes redirects, service worker startup, and
- * HTTP cache lookup times.
- */
-"ttfb.waiting_time": number;
-/**
- * The total time to resolve the DNS for the current request.
- */
-"ttfb.dns_time": number;
-/**
- * The total time to create the connection to the requested domain.
- */
-"ttfb.connection_time": number;
-/**
- * The time time from when the request was sent until the first byte of the
- * response was received. This includes network time as well as server
- * processing time.
- */
-"ttfb.request_time": number;
-
-```
-
-**Span Timing:** The span represents the time from when the user initiates the page load to when the first byte is received. For normal pages, this starts at navigation start (`performance.timeOrigin`). For prerendered pages, this starts at activation time (`activationStart`) when the user actually sees the page. The end time is when the first byte was received (`responseStart`). The span duration equals `ttfb.value`.
-
-## Soft Navigations
-
-By default the SDK measures web vitals only for the initial page load. A
-single-page app that changes route without a full page load can also report
-vitals for those
-[soft navigations](https://developer.chrome.com/docs/web-platform/soft-navigations).
-Set `reportSoftNavs` on each vital you want them for:
-
-```js
-const sdk = new HoneycombWebSDK({
-  serviceName: 'my-app',
-  webVitalsInstrumentationConfig: {
-    cls: { reportSoftNavs: true },
-    inp: { reportSoftNavs: true },
-    lcp: { reportSoftNavs: true },
-  },
-});
-```
-
-Soft navigation spans carry `<vital>.navigation_type: "soft-navigation"` and run
-from the soft navigation's start instead of the page's time origin. Read
-`<vital>.navigation_url` to tell which route a metric belongs to: web-vitals can
-report a metric after the next navigation begins, so the URL at export time may
-name the wrong route.
-
-Before you turn this on:
-
-- Chromium 151+ only. Other browsers ignore the option, so setting it everywhere
-  is safe.
-- web-vitals reports `TTFB` as `0` for a soft navigation, which issues no
-  request.
-- `CLS` and `INP` reset at each soft navigation, and `FCP`/`LCP` measure the
-  first and largest contentful paint *after* it. An element the browser does not
-  repaint adds nothing to the new value.
-- The first soft navigation finalizes the metrics for the initial page load,
-  which changes how you measure first page loads.
-
-## Customization of event attributes
-
-For more fine-tuned event processing, pass in a custom callback functions for each of the web-vitals:
-
-```js
-
-const sdk = new HoneycombWebSDK({
-  webVitalsInstrumentationConfig: {
-    lcp: {
-      applyCustomAttributes: (vital, span) => {
-        // a value under 3000ms is acceptable as a 'good' rating for our team
-        // this would otherwise show up as 'needs-improvement' if the value is less than 2500 in 'lcp.rating' according to the
-        // set standards but we want to record this as well.
-        if (vital.value < 3000) {
-          span.setAttribute('lcp.custom_rating', 'good');
-        }
-      },
-    },
-  },
-});
-
-```
-
-The callbacks are passed their respective metric with attribution as well as the span. [web-vitals docs](https://github.com/GoogleChrome/web-vitals?tab=readme-ov-file#metricwithattribution)
-
-**Note**: passing in a custom callback will augment the attributes created by this package. If the same attribute names are used, they will _replace_ the data generated by this package.
+The events also carry the SDK's resource attributes, listed as static in the [README](../packages/honeycomb-opentelemetry-web/README.md#fields-emitted).

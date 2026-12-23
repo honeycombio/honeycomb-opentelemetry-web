@@ -90,7 +90,6 @@
     "@rollup/plugin-terser": "^1.0.0",
     "@rollup/plugin-typescript": "^12.3.0",
     "@types/node": "^26.2.0",
-    "@types/shimmer": "^1.2.0",
     "@types/ua-parser-js": "^0.7.39",
     "@vitest/coverage-v8": "^4.1.10",
     "cypress": "^15.20.1",
@@ -132,9 +131,7 @@
     "@opentelemetry/sdk-trace": "^3.1.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "@opentelemetry/web-common": "^0.302.0",
-    "shimmer": "^1.2.1",
-    "ua-parser-js": "^1.0.37",
-    "web-vitals": "^6.2.3"
+    "ua-parser-js": "^1.0.37"
   },
   "peerDependencies": {
     "@opentelemetry/auto-instrumentations-web": "^0.71.1",
