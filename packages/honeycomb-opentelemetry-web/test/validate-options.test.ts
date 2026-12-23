@@ -11,10 +11,7 @@ import {
   SAMPLER_OVERRIDE_WARNING,
   SKIPPING_OPTIONS_VALIDATION_MSG,
 } from '../src/validate-options';
-import {
-  AlwaysOnSampler,
-  ConsoleSpanExporter,
-} from '@opentelemetry/sdk-trace-base';
+import { AlwaysOnSampler, ConsoleSpanExporter } from '@opentelemetry/sdk-trace';
 const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
 
 const warningSpy = vi

@@ -21,9 +21,9 @@ const DEFAULT_ENDPOINTS = [
 const configOf = (instrumentation: unknown) =>
   (
     instrumentation as {
-      getConfig: () => { ignoreUrls?: (string | RegExp)[] };
+      _config: { ignoreUrls?: (string | RegExp)[] };
     }
-  ).getConfig();
+  )._config;
 
 /* Web vitals and global errors are switched off so the instrumentation array
  * holds only what each test opted into. */

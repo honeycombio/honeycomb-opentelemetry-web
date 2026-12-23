@@ -1,4 +1,4 @@
-import { RandomIdGenerator } from '@opentelemetry/sdk-trace-base';
+import { RandomIdGenerator } from '@opentelemetry/sdk-trace';
 
 const generator = new RandomIdGenerator();
 const sessionId = generator.generateTraceId();

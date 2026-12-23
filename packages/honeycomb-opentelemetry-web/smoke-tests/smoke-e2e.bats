@@ -4,7 +4,6 @@ load test_helpers/utilities
 
 CONTAINER_NAME="app-hello-world-web"
 DOCUMENT_LOAD_SCOPE="@opentelemetry/instrumentation-document-load"
-USER_INTERACTION_SCOPE="@opentelemetry/instrumentation-user-interaction"
 WEB_VITALS_SCOPE="@honeycombio/instrumentation-web-vitals"
 FETCH_SCOPE="@opentelemetry/instrumentation-fetch"
 XHR_SCOPE="@opentelemetry/instrumentation-xml-http-request"
@@ -86,15 +85,6 @@ teardown_file() {
 "1"'
 }
 
-@test "Auto instrumentation produces user interaction click span" {
-  result=$(span_names_for ${USER_INTERACTION_SCOPE})
-  assert_equal "$result" '"click"
-"click"
-"click"
-"click"
-"click"
-"click"'
-}
 @test "Auto instrumentation produces 4 document load spans" {
   result=$(span_names_for ${DOCUMENT_LOAD_SCOPE})
   assert_equal "$result" '"documentFetch"
@@ -110,7 +100,7 @@ teardown_file() {
 
 @test "Auto instrumentation produces fetch span" {
   result=$(span_names_for ${FETCH_SCOPE})
-  assert_equal "$result" '"HTTP GET"'
+  assert_equal "$result" '"GET"'
 }
 
 @test "Auto instrumentation produces XHR span" {

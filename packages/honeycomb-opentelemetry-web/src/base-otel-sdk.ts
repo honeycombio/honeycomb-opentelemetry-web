@@ -17,11 +17,21 @@
  * limitations under the License.
  */
 
-import { ContextManager, metrics, TextMapPropagator } from '@opentelemetry/api';
 import {
-  Instrumentation,
-  registerInstrumentations,
-} from '@opentelemetry/instrumentation';
+  context,
+  ContextManager,
+  logs,
+  metrics,
+  propagation,
+  TextMapPropagator,
+  trace,
+} from '@opentelemetry/api';
+import {
+  CompositePropagator,
+  W3CBaggagePropagator,
+  W3CTraceContextPropagator,
+} from '@opentelemetry/core';
+import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import type { Resource } from '@opentelemetry/resources';
 import {
   defaultResource,
@@ -33,11 +43,10 @@ import {
 import {
   BatchSpanProcessor,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
-import {
-  WebTracerConfig,
-  WebTracerProvider,
-} from '@opentelemetry/sdk-trace-web';
+  StackContextManager,
+  TracerProvider,
+  TracerProviderOptions,
+} from '@opentelemetry/sdk-trace';
 import {
   MeterProvider,
   PeriodicExportingMetricReader,
@@ -55,13 +64,12 @@ import {
 } from '@opentelemetry/semantic-conventions';
 import { WebSDKConfiguration } from './types';
 import { browserDetector } from '@opentelemetry/opentelemetry-browser-detector';
-import { logs } from '@opentelemetry/api-logs';
 
 /** This class represents everything needed to register a fully configured OpenTelemetry Web SDK */
 
 export class WebSDK {
   private _tracerProviderConfig?: {
-    tracerConfig: WebTracerConfig;
+    tracerConfig: TracerProviderOptions;
     spanProcessor?: SpanProcessor;
     spanProcessors?: SpanProcessor[];
     contextManager?: ContextManager;
@@ -77,14 +85,14 @@ export class WebSDK {
     logRecordProcessors?: LogRecordProcessor[];
   };
 
-  private _instrumentations: (Instrumentation | Instrumentation[])[];
+  private _instrumentations: WebSDKConfiguration['instrumentations'];
 
   private _resource: Resource;
   private _resourceDetectors: Array<ResourceDetector>;
 
   private _autoDetectResources: boolean;
 
-  private _tracerProvider?: WebTracerProvider;
+  private _tracerProvider?: TracerProvider;
   private _meterProvider?: MeterProvider;
   private _loggerProvider?: LoggerProvider;
   private _serviceName?: string;
@@ -115,7 +123,7 @@ export class WebSDK {
       configuration.traceExporter ||
       configuration.spanProcessors
     ) {
-      const tracerProviderConfig: WebTracerConfig = {};
+      const tracerProviderConfig: TracerProviderOptions = {};
 
       if (configuration.sampler) {
         tracerProviderConfig.sampler = configuration.sampler;
@@ -131,7 +139,7 @@ export class WebSDK {
         configuration.spanProcessors || [];
       if (configuration.traceExporter) {
         spanProcessors.push(
-          new BatchSpanProcessor(configuration.traceExporter),
+          new BatchSpanProcessor({ exporter: configuration.traceExporter }),
         );
       }
 
@@ -157,7 +165,7 @@ export class WebSDK {
       };
     }
 
-    let instrumentations: (Instrumentation | Instrumentation[])[] = [];
+    let instrumentations: WebSDKConfiguration['instrumentations'] = [];
     if (configuration.instrumentations) {
       instrumentations = configuration.instrumentations;
     }
@@ -207,7 +215,7 @@ export class WebSDK {
       spanProcessors.push(...this._tracerProviderConfig.spanProcessors);
     }
 
-    const tracerProvider = new WebTracerProvider({
+    const tracerProvider = new TracerProvider({
       ...this._tracerProviderConfig?.tracerConfig,
       resource: this._resource,
       spanProcessors: spanProcessors,
@@ -215,10 +223,21 @@ export class WebSDK {
 
     this._tracerProvider = tracerProvider;
 
-    tracerProvider.register({
-      contextManager: this._tracerProviderConfig?.contextManager,
-      propagator: this._tracerProviderConfig?.textMapPropagator,
-    });
+    trace.setGlobalTracerProvider(tracerProvider);
+    context.setGlobalContextManager(
+      (
+        this._tracerProviderConfig?.contextManager ?? new StackContextManager()
+      ).enable(),
+    );
+    propagation.setGlobalPropagator(
+      this._tracerProviderConfig?.textMapPropagator ??
+        new CompositePropagator({
+          propagators: [
+            new W3CTraceContextPropagator(),
+            new W3CBaggagePropagator(),
+          ],
+        }),
+    );
 
     if (this._meterProviderConfig) {
       const readers = this._meterProviderConfig.metricExporters.map(
@@ -247,9 +266,22 @@ export class WebSDK {
       logs.setGlobalLoggerProvider(this._loggerProvider);
     }
 
-    registerInstrumentations({
-      instrumentations: this._instrumentations,
-    });
+    // @opentelemetry/browser-instrumentation classes implement the
+    // browser-api contract, which registerInstrumentations() does not accept.
+    // Enabled one at a time to keep the list order of SDK 2.x.
+    for (const instrumentation of this._instrumentations) {
+      if (
+        Array.isArray(instrumentation) ||
+        'setTracerProvider' in instrumentation
+      ) {
+        registerInstrumentations({ instrumentations: [instrumentation] });
+      } else {
+        instrumentation.enable({
+          tracerProvider: this._tracerProvider,
+          loggerProvider: this._loggerProvider,
+        });
+      }
+    }
   }
 
   /* Experimental getter method: not currently part of the upstream

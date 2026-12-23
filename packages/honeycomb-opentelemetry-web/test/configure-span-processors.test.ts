@@ -1,6 +1,6 @@
 /* The jsdom URL these assertions depend on is set in vitest.config.ts. */
 import { configureSpanProcessors } from '../src/configure-span-processors';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 import {
   propagation,
   ROOT_CONTEXT,

@@ -1,7 +1,7 @@
 import { HoneycombOptions } from './types';
 import { BaggageSpanProcessor } from './baggage-span-processor';
 import { BrowserAttributesSpanProcessor } from './browser-attributes-span-processor';
-import { SpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { SpanProcessor } from '@opentelemetry/sdk-trace';
 import { createSessionSpanProcessor } from '@opentelemetry/web-common';
 import { defaultSessionProvider } from './default-session-provider';
 

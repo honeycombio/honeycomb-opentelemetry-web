@@ -5,7 +5,7 @@ import {
   Sampler,
   SamplingResult,
   TraceIdRatioBasedSampler,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import { getSampleRate } from './util';
 import { HoneycombOptions } from './types';
 

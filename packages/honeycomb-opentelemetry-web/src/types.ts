@@ -19,6 +19,7 @@
 import type { ContextManager, DiagLogLevel } from '@opentelemetry/api';
 import { TextMapPropagator } from '@opentelemetry/api';
 import { Instrumentation } from '@opentelemetry/instrumentation';
+import type { Instrumentation as BrowserInstrumentation } from '@opentelemetry/browser-api';
 import {
   DetectedResourceAttributes,
   Resource,
@@ -30,20 +31,21 @@ import {
   SpanExporter,
   SpanLimits,
   SpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import { PushMetricExporter } from '@opentelemetry/sdk-metrics';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
 import { WebVitalsInstrumentationConfig } from './web-vitals-autoinstrumentation';
 import { GlobalErrorsInstrumentationConfig } from './global-errors-autoinstrumentation';
-import { NavigationTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 
 export interface WebSDKConfiguration {
   autoDetectResources: boolean;
   contextManager: ContextManager;
   textMapPropagator: TextMapPropagator;
-  instrumentations: (Instrumentation | Instrumentation[])[];
+  instrumentations: (
+    Instrumentation | Instrumentation[] | BrowserInstrumentation
+  )[];
   resource: Resource;
   resourceDetectors: Array<ResourceDetector>;
   sampler: Sampler;
@@ -249,7 +251,7 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    *
    * Emits a `browser.navigation_timing` log record per page load with the PerformanceNavigationTiming.
    */
-  navigationTimingInstrumentationConfig?: NavigationTimingInstrumentationConfig;
+  navigationTimingInstrumentationConfig?: { enabled?: boolean };
 
   /**
    * Config options for resource timing instrumentation. Disabled by default;
@@ -259,7 +261,9 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * loads. See the types `initiatorTypes` and `ignoreUrls` for configuration options.
    * This SDK's own export endpoints are always ignored.
    */
-  resourceTimingInstrumentationConfig?: ResourceTimingInstrumentationConfig;
+  resourceTimingInstrumentationConfig?: ResourceTimingInstrumentationConfig & {
+    enabled?: boolean;
+  };
 
   /**
    * Controls the verbosity of logs. Utilizes OpenTelemetry's `DiagLogLevel` enum. Defaults to 'DEBUG'.

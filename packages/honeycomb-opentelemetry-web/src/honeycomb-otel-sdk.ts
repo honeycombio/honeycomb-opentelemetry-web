@@ -35,11 +35,7 @@ export class HoneycombWebSDK extends WebSDK {
     }
     // Include navigation timing instrumentation only when explicitly set to true
     if (options?.navigationTimingInstrumentationConfig?.enabled === true) {
-      instrumentations.push(
-        new NavigationTimingInstrumentation(
-          options.navigationTimingInstrumentationConfig,
-        ),
-      );
+      instrumentations.push(new NavigationTimingInstrumentation());
     }
     // Include resource timing instrumentation only when explicitly set to true
     if (options?.resourceTimingInstrumentationConfig?.enabled === true) {
