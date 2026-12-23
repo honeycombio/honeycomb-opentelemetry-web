@@ -6,6 +6,7 @@ import {
   LogRecordProcessor,
   SimpleLogRecordProcessor,
 } from '@opentelemetry/sdk-logs';
+import { SessionLogRecordProcessor } from '@opentelemetry/browser-sdk/session';
 import { configureLogExporters } from '../src/composite-exporter';
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
 import { HoneycombOptions } from '../src/types';
@@ -86,13 +87,15 @@ describe('logger provider config', () => {
     trace.disable();
   });
 
-  /** Reads the processors off the logger provider the SDK registered globally. */
+  /** Reads the processors that follow the session processor on the globally registered logger provider. */
   const logRecordProcessors = (): LogRecordProcessor[] => {
     const provider = logs.getLoggerProvider() as unknown as {
-      _sharedState?: { processors: LogRecordProcessor[] };
+      _sharedState: { processors: LogRecordProcessor[] };
     };
+    const [session, ...processors] = provider._sharedState.processors;
 
-    return provider._sharedState?.processors ?? [];
+    expect(session).toBeInstanceOf(SessionLogRecordProcessor);
+    return processors;
   };
 
   /* Waits for the promise chain inside BatchLogRecordProcessor's export to settle.

@@ -18,7 +18,7 @@ import {
   SpanOptions,
   trace,
 } from '@opentelemetry/api';
-import { defaultSessionProvider } from './default-session-provider';
+import { startDefaultSessionManager } from './session';
 /**
  * This is a proof of concept for how you might generate a bundle suitable for hosting on a CDN.
  * If you needed to support this in production, you'd want to create a similar file that exposes the functionality you
@@ -39,7 +39,11 @@ export function configureHoneycombSDK(
   } = {},
   tracerName = options.serviceName || 'tracer',
 ) {
-  const sessionProvider = options.sessionProvider ?? defaultSessionProvider;
+  const sessionManager = options.sessionProvider
+    ? undefined
+    : startDefaultSessionManager();
+  const sessionProvider = options.sessionProvider ?? sessionManager!;
+  options.sessionProvider = sessionProvider;
   options.instrumentations = [
     ...(options.instrumentations || []),
     new DocumentLoadInstrumentation(),
@@ -53,7 +57,10 @@ export function configureHoneycombSDK(
 
   return {
     start: () => honeycombWebSDK.start(),
-    shutdown: () => honeycombWebSDK.shutdown(),
+    shutdown: () => {
+      sessionManager?.shutdown();
+      return honeycombWebSDK.shutdown();
+    },
     startSpan: (name: string, options?: SpanOptions, context?: Context) => {
       return tracer.startSpan(name, options, context);
     },

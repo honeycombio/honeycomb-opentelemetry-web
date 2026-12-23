@@ -1,6 +1,10 @@
 import type { Instrumentation } from '@opentelemetry/browser-api';
 import { startBrowserSdk, type WebSdk } from '@opentelemetry/browser-sdk';
 import { browserDetector } from '@opentelemetry/opentelemetry-browser-detector';
+import {
+  createSessionLogRecordProcessor,
+  createSessionSpanProcessor,
+} from '@opentelemetry/browser-sdk/session';
 import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
 import { HoneycombOptions } from './types';
@@ -22,6 +26,7 @@ import {
 import { configureSpanProcessors } from './configure-span-processors';
 import { configureResourceTiming } from './configure-resource-timing';
 import { configureResourceAttributes } from './configure-resource-attributes';
+import { startDefaultSessionManager } from './session';
 
 /**
  * Configures and starts the OpenTelemetry Browser SDK
@@ -31,6 +36,7 @@ export class HoneycombWebSDK {
   private _options?: HoneycombOptions;
   private _instrumentations: Instrumentation[];
   private _sdk?: WebSdk;
+  private _sessionManager?: ReturnType<typeof startDefaultSessionManager>;
 
   constructor(options?: HoneycombOptions) {
     const instrumentations = [...(options?.instrumentations || [])];
@@ -99,12 +105,20 @@ export class HoneycombWebSDK {
     }
     const options = this._options;
 
+    if (!options?.sessionProvider) {
+      this._sessionManager = startDefaultSessionManager();
+    }
+    const sessionProvider = options?.sessionProvider ?? this._sessionManager!;
+
+    // Session processors run first so the exporters see session.id.
     const spanProcessors = [
+      createSessionSpanProcessor(sessionProvider),
       ...(options?.spanProcessor ? [options.spanProcessor] : []),
       ...configureSpanProcessors(options),
       new BatchSpanProcessor({ exporter: configureTraceExporters(options) }),
     ];
     const logRecordProcessors = [
+      createSessionLogRecordProcessor(sessionProvider),
       ...(options?.logRecordProcessors ?? []),
       ...configureLogExporters(options).map(
         (exporter) => new BatchLogRecordProcessor({ exporter }),
@@ -132,10 +146,7 @@ export class HoneycombWebSDK {
           ? [options.textMapPropagator]
           : undefined,
       },
-      // Upstream refuses to start a signal that has no processors.
-      logs: logRecordProcessors.length
-        ? { processors: logRecordProcessors }
-        : undefined,
+      logs: { processors: logRecordProcessors },
     });
   }
 
@@ -147,6 +158,7 @@ export class HoneycombWebSDK {
 
   /** Disables the instrumentations and flushes and shuts down the providers. */
   public shutdown(): Promise<void> {
+    this._sessionManager?.shutdown();
     return this._sdk?.shutdown() ?? Promise.resolve();
   }
 }

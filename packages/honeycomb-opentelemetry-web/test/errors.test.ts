@@ -53,6 +53,7 @@ describe('errors', () => {
       'exception.type': 'TypeError',
       'exception.message': 'Something happened',
       'exception.stacktrace': error.stack,
+      'session.id': expect.stringMatching(/^[0-9a-f]{32}$/),
     });
   });
 
@@ -99,6 +100,7 @@ describe('errors', () => {
       'exception.type': 'RangeError',
       'exception.message': 'Out of range',
       'exception.stacktrace': error.stack,
+      'session.id': expect.stringMatching(/^[0-9a-f]{32}$/),
       'app.screen': 'checkout',
     });
     expect(record.spanContext?.traceId).toBe(traceId);

@@ -29,7 +29,7 @@ import {
   SpanProcessor,
 } from '@opentelemetry/sdk-trace';
 import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
-import { SessionProvider } from '@opentelemetry/web-common';
+import type { SessionProvider } from '@opentelemetry/browser-sdk/session';
 import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
 import { ConsoleInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/console';
@@ -282,7 +282,9 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    */
   logLevel?: DiagLogLevel;
 
-  /** Optionally provide a session provider to generate session ids for the session span processor. */
+  /** Provide the `session.id` for every span and log record, such as a `SessionManager` from
+   * `@opentelemetry/browser-sdk/session` with your own timeouts or store. Defaults to a session
+   * kept in localStorage that ends after 30 minutes of inactivity or 4 hours. */
   sessionProvider?: SessionProvider;
 }
 

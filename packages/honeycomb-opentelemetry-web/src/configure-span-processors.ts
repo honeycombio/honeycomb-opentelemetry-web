@@ -2,8 +2,6 @@ import { HoneycombOptions } from './types';
 import { BaggageSpanProcessor } from './baggage-span-processor';
 import { BrowserAttributesSpanProcessor } from './browser-attributes-span-processor';
 import { SpanProcessor } from '@opentelemetry/sdk-trace';
-import { createSessionSpanProcessor } from '@opentelemetry/web-common';
-import { defaultSessionProvider } from './default-session-provider';
 
 // TODO: we might not need this anymore if the top level tracer provider supports multiple span processors!
 /**
@@ -23,9 +21,6 @@ export const configureSpanProcessors = (
 
   processors.push(
     new BaggageSpanProcessor(),
-    createSessionSpanProcessor(
-      options?.sessionProvider || defaultSessionProvider,
-    ),
     ...(options?.spanProcessors || []),
   );
 

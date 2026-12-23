@@ -17,7 +17,7 @@ This package sets up OpenTelemetry for tracing, using our recommended practices,
 * Easy configuration to send to Honeycomb
 * Basic sampler to control event volume
 * Multi span attributes
-* 'session.id' on every span, generated on page load
+* `session.id` on every span and log record. The session is kept in localStorage across page loads and ends after 30 minutes of inactivity or 4 hours
 * Convenient packaging
 * An informative debug mode
 * Links to traces in Honeycomb
@@ -108,6 +108,7 @@ Pass these options to the HoneycombWebSDK:
 | resourceTimingInstrumentationConfig | optional                                       | ResourceTimingInstrumentationConfig | `{ enabled: false }`   | Emit a `browser.resource_timing` event per resource the browser loads. Off by default. See [Navigation and resource timing](#navigation-and-resource-timing).                                     |
 | logLevel                          | optional                                         | DiagLogLevel                      | DiagLogLevel.DEBUG      | Controls the verbosity of logs printed to the console.                                                                                                                                          |
 | contextManager                    | optional                                         | ContextManager                    |                         | Sets a [Context Manager](https://opentelemetry.io/docs/languages/js/context/#context-manager) for managing global span context. See [Context Management](#context-management) for more details. |
+| sessionProvider                   | optional                                         | SessionProvider                   |                         | Supplies `session.id` for every span and log record. Pass a `SessionManager` from `@opentelemetry/browser-sdk/session` to change the timeouts or the store. Defaults to a localStorage session that ends after 30 minutes of inactivity or 4 hours. |
 
 `*` Note: the `apiKey` field is required because this SDK really wants to help you send data directly to Honeycomb.
 

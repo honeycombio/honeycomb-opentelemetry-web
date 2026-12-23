@@ -97,6 +97,16 @@ teardown_file() {
   assert_not_empty "$result"
 }
 
+@test "Every span and log record carries the same session.id" {
+  span_missing=$(spans_received | jq '.scopeSpans[].spans[] | select([.attributes[]? | select(.key == "session.id")] | length == 0) | .name')
+  assert_equal "$span_missing" ''
+  log_missing=$(logs_received | jq '.scopeLogs[].logRecords[] | select([.attributes[]? | select(.key == "session.id")] | length == 0) | .eventName')
+  assert_equal "$log_missing" ''
+
+  ids=$( (spans_received | jq -r '.scopeSpans[].spans[].attributes[]'; logs_received | jq -r '.scopeLogs[].logRecords[].attributes[]') | jq -r 'select(.key == "session.id").value.stringValue' | sort -u)
+  assert_equal "$(echo "$ids" | wc -l | tr -d ' ')" '1'
+}
+
 @test "Auto instrumentation produces fetch span" {
   result=$(span_names_for ${FETCH_SCOPE})
   assert_equal "$result" '"GET"'
