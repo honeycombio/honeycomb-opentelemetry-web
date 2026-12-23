@@ -294,6 +294,12 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
    * to redact the URL. Defaults to the unmodified `location.href`. Ignored when
    * `disableBrowserAttributes` is true. */
   documentProvider?: DocumentProvider;
+
+  /** Also writes v1's names for the attributes v2 renamed, on spans and log records, while queries
+   * move to the new names: `page.url`, `page.route`, `page.search`, `page.hash`, `page.hostname` and
+   * `url.path` from `browser.document.url.full`, and `browser.page.visibility` from
+   * `browser.document.visibility`. Defaults to 'false'. */
+  legacyAttributes?: boolean;
 }
 
 /* Configure which fields to include in the `entry_page` attributes. By default,

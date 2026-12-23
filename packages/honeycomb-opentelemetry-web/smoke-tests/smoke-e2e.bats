@@ -123,6 +123,17 @@ teardown_file() {
   assert_equal "$touch" 'false'
 }
 
+@test "legacyAttributes dual-writes v1 page names on every span and log record" {
+  span_urls=$(spans_received | jq -r '.scopeSpans[].spans[] | ([.attributes[]? | select(.key == "page.url").value.stringValue] | first // "missing")' | sort -u)
+  assert_equal "$span_urls" 'http://localhost:1234/index.html'
+  log_routes=$(logs_received | jq -r '.scopeLogs[].logRecords[] | ([.attributes[]? | select(.key == "page.route").value.stringValue] | first // "missing")' | sort -u)
+  assert_equal "$log_routes" '/index.html'
+  visibility=$(logs_received | jq -r '.scopeLogs[].logRecords[] | ([.attributes[]? | select(.key == "browser.page.visibility").value.stringValue] | first // "missing")' | { grep -c missing || true; })
+  assert_equal "$visibility" '0'
+  fetch_path=$(span_attributes_for ${FETCH_SCOPE} | jq -r 'select(.key == "url.path").value.stringValue')
+  assert_equal "$fetch_path" ''
+}
+
 @test "Auto instrumentation produces fetch span" {
   result=$(span_names_for ${FETCH_SCOPE})
   assert_equal "$result" '"GET"'

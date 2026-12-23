@@ -10,8 +10,14 @@ import {
   createSessionLogRecordProcessor,
   createSessionSpanProcessor,
 } from '@opentelemetry/browser-sdk/session';
-import { BatchLogRecordProcessor } from '@opentelemetry/sdk-logs';
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
+import {
+  BatchLogRecordProcessor,
+  type LogRecordProcessor,
+} from '@opentelemetry/sdk-logs';
+import {
+  BatchSpanProcessor,
+  type SpanProcessor,
+} from '@opentelemetry/sdk-trace';
 import { HoneycombOptions } from './types';
 import { configureDebug } from './honeycomb-debug';
 import { configureSampler } from './deterministic-sampler';
@@ -32,6 +38,7 @@ import { configureSpanProcessors } from './configure-span-processors';
 import { configureResourceTiming } from './configure-resource-timing';
 import { configureResourceAttributes } from './configure-resource-attributes';
 import { startDefaultSessionManager } from './session';
+import { LegacyAttributesProcessor } from './legacy-attributes';
 import {
   createEntryPageProcessor,
   createNetworkProcessor,
@@ -126,22 +133,26 @@ export class HoneycombWebSDK {
     const documentProvider =
       options?.documentProvider ?? createLocationDocumentProvider();
     // Each of these adds its attributes to both spans and log records.
-    const browserProcessors = browserAttributes
-      ? [
-          createViewportProcessor(),
-          createVisibilityProcessor(),
-          createNetworkProcessor(),
-          ...(options?.entryPageAttributes === false
-            ? []
-            : [
-                createEntryPageProcessor(
-                  sessionProvider,
-                  documentProvider,
-                  options?.entryPageAttributes,
-                ),
-              ]),
-        ]
-      : [];
+    const browserProcessors: (SpanProcessor & LogRecordProcessor)[] =
+      browserAttributes
+        ? [
+            createViewportProcessor(),
+            createVisibilityProcessor(),
+            createNetworkProcessor(),
+            ...(options?.entryPageAttributes === false
+              ? []
+              : [
+                  createEntryPageProcessor(
+                    sessionProvider,
+                    documentProvider,
+                    options?.entryPageAttributes,
+                  ),
+                ]),
+          ]
+        : [];
+    if (browserAttributes && options?.legacyAttributes) {
+      browserProcessors.push(new LegacyAttributesProcessor());
+    }
 
     // Session and browser processors run first so the exporters see their attributes.
     const spanProcessors = [

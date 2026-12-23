@@ -165,6 +165,51 @@ describe('browser attributes', () => {
     expect(span['browser.width']).toBe(window.innerWidth);
   });
 
+  test('legacyAttributes also writes the v1 names on spans and logs', () => {
+    startSdk({ legacyAttributes: true });
+
+    const expected = {
+      'browser.document.url.full': PAGE_URL,
+      'page.url': PAGE_URL,
+      'page.route': '/some-page',
+      'url.path': '/some-page',
+      'page.search': '?search_params=yes&hello=hi',
+      'page.hash': '#the-hash',
+      'page.hostname': 'something-something.com',
+      'browser.document.visibility': 'visible',
+      'browser.page.visibility': 'visible',
+    };
+    expect(spanAttributes()).toMatchObject(expected);
+    expect(logAttributes()).toMatchObject(expected);
+  });
+
+  test('legacyAttributes leaves url.path to request spans and follows documentProvider', () => {
+    startSdk({
+      legacyAttributes: true,
+      documentProvider: createLocationDocumentProvider({
+        sanitizeUrl: (url) => url.split('?')[0],
+      }),
+    });
+
+    trace
+      .getTracer('browser-attributes-test')
+      .startSpan('GET', {
+        attributes: { 'url.full': 'https://api.example.com/jokes' },
+      })
+      .end();
+    const [span] = spans.getFinishedSpans();
+
+    expect(span.attributes['url.path']).toBeUndefined();
+    expect(span.attributes['page.url']).toBe(PAGE);
+    expect(span.attributes['page.search']).toBe('');
+  });
+
+  test('legacyAttributes is off by default', () => {
+    startSdk();
+
+    expect(spanAttributes()['page.url']).toBeUndefined();
+  });
+
   test('disableBrowserAttributes removes all of them', () => {
     startSdk({ disableBrowserAttributes: true });
 

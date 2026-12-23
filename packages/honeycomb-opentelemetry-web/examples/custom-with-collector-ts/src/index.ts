@@ -18,6 +18,8 @@ const tracing = (): HoneycombWebSDK => {
     resourceAttributes: { 'app.environment': 'development' },
     consoleInstrumentationConfig: { enabled: true, logMethods: ['log'] },
     // Keep query strings, which can hold tokens, out of browser.document.url.full.
+    // Also send v1's attribute names while queries move to the v2 names.
+    legacyAttributes: true,
     documentProvider: createLocationDocumentProvider({
       sanitizeUrl: (url) => url.split('?')[0],
     }),
