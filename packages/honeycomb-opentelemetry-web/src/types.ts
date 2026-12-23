@@ -37,6 +37,8 @@ import { LogRecordExporter, LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { SessionProvider } from '@opentelemetry/web-common';
 import { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { NavigationInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation';
+import { LongAnimationFrameInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
 import { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 
 export interface WebSDKConfiguration {
@@ -257,6 +259,31 @@ export interface HoneycombOptions extends Partial<WebSDKConfiguration> {
   globalErrorsInstrumentationConfig?: ErrorsInstrumentationConfig & {
     enabled?: boolean;
   };
+
+  /**
+   * Config options for navigation instrumentation. Enabled by default.
+   *
+   * Emits a `browser.navigation` log event for the page load and each soft navigation.
+   */
+  navigationInstrumentationConfig?: NavigationInstrumentationConfig & {
+    enabled?: boolean;
+  };
+
+  /**
+   * Config options for long animation frame instrumentation. Enabled by default.
+   *
+   * Emits a `browser.long_animation_frame` log event for each frame that took longer than 50ms.
+   */
+  longAnimationFrameInstrumentationConfig?: LongAnimationFrameInstrumentationConfig & {
+    enabled?: boolean;
+  };
+
+  /**
+   * Config options for element timing instrumentation. Enabled by default.
+   *
+   * Emits a `browser.element_timing` log event when an element with an `elementtiming` attribute renders.
+   */
+  elementTimingInstrumentationConfig?: { enabled?: boolean };
 
   /**
    * Config options for navigation timing instrumentation. Disabled by default;

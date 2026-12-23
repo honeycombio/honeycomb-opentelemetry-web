@@ -8,6 +8,8 @@ WEB_VITALS_SCOPE="@opentelemetry/browser-instrumentation/web-vitals"
 FETCH_SCOPE="@opentelemetry/browser-instrumentation/fetch"
 XHR_SCOPE="@opentelemetry/browser-instrumentation/xhr"
 USER_ACTION_SCOPE="@opentelemetry/browser-instrumentation/user-action"
+NAVIGATION_SCOPE="@opentelemetry/browser-instrumentation/navigation"
+ELEMENT_TIMING_SCOPE="@opentelemetry/browser-instrumentation/element-timing"
 ERRORS_SCOPE="@opentelemetry/browser-instrumentation/errors"
 
 CUSTOM_TRACER_NAME="click-tracer"
@@ -111,6 +113,19 @@ teardown_file() {
 
   selectors=$(log_attributes_for ${USER_ACTION_SCOPE} | jq -r 'select(.key == "browser.css_selector").value.stringValue' | head -6 | tr '\n' ' ')
   assert_equal "$selectors" '#button-trace #button-metric #button-log #button-error #loadDadJokeFetch #loadDadJokeXHR '
+}
+
+@test "Navigation instrumentation emits a browser.navigation log event for the page load" {
+  result=$(log_event_names_for ${NAVIGATION_SCOPE})
+  assert_equal "$result" '"browser.navigation"'
+}
+
+@test "Element timing instrumentation emits a browser.element_timing log event for the elementtiming header" {
+  result=$(log_event_names_for ${ELEMENT_TIMING_SCOPE} | uniq)
+  assert_equal "$result" '"browser.element_timing"'
+
+  identifier=$(log_attributes_for ${ELEMENT_TIMING_SCOPE} | jq -r 'select(.key == "browser.element_timing.identifier").value.stringValue')
+  assert_equal "$identifier" 'header'
 }
 
 ## tests on custom instrumentation ##

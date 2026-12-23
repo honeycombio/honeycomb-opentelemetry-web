@@ -19,6 +19,8 @@ export type { NavigationTimingInstrumentationConfig } from '@opentelemetry/brows
 export type { ResourceTimingInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 export type { ErrorsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/errors';
 export type { WebVitalsInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
+export type { NavigationInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/navigation';
+export type { LongAnimationFrameInstrumentationConfig } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
 export type {
   WebSDKConfiguration,
   HoneycombOptions,

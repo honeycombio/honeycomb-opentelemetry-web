@@ -5,6 +5,9 @@ import { configureSampler } from './deterministic-sampler';
 import { validateOptionsWarnings } from './validate-options';
 import { WebVitalsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { ElementTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/element-timing';
+import { LongAnimationFrameInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
+import { NavigationInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation';
 import { NavigationTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation-timing';
 import { ResourceTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/resource-timing';
 import {
@@ -30,6 +33,21 @@ export class HoneycombWebSDK extends WebSDK {
       instrumentations.push(
         new ErrorsInstrumentation(options?.globalErrorsInstrumentationConfig),
       );
+    }
+    if (options?.navigationInstrumentationConfig?.enabled !== false) {
+      instrumentations.push(
+        new NavigationInstrumentation(options?.navigationInstrumentationConfig),
+      );
+    }
+    if (options?.longAnimationFrameInstrumentationConfig?.enabled !== false) {
+      instrumentations.push(
+        new LongAnimationFrameInstrumentation(
+          options?.longAnimationFrameInstrumentationConfig,
+        ),
+      );
+    }
+    if (options?.elementTimingInstrumentationConfig?.enabled !== false) {
+      instrumentations.push(new ElementTimingInstrumentation());
     }
     // Include navigation timing instrumentation only when explicitly set to true
     if (options?.navigationTimingInstrumentationConfig?.enabled === true) {

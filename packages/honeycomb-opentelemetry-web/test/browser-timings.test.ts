@@ -25,7 +25,7 @@ const configOf = (instrumentation: unknown) =>
     }
   )._config;
 
-/* Web vitals and global errors are switched off so the instrumentation array
+/* The default instrumentations are switched off so the instrumentation array
  * holds only what each test opted into. */
 describe('browser timing instrumentations', () => {
   const baseOptions: HoneycombOptions = {
@@ -34,6 +34,9 @@ describe('browser timing instrumentations', () => {
     skipOptionsValidation: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
+    navigationInstrumentationConfig: { enabled: false },
+    longAnimationFrameInstrumentationConfig: { enabled: false },
+    elementTimingInstrumentationConfig: { enabled: false },
   };
 
   /* Navigation timing schedules a retry timer from its constructor. Upstream

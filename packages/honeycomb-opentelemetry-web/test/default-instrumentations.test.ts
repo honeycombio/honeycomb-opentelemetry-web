@@ -1,3 +1,7 @@
+import { ElementTimingInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/element-timing';
+import { ErrorsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/errors';
+import { LongAnimationFrameInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/long-animation-frame';
+import { NavigationInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/navigation';
 import { WebVitalsInstrumentation } from '@opentelemetry/browser-instrumentation/experimental/web-vitals';
 
 import { HoneycombWebSDK } from '../src/honeycomb-otel-sdk';
@@ -7,7 +11,6 @@ const baseOptions: HoneycombOptions = {
   apiKey: 'my-api-key',
   serviceName: 'default-instrumentations-test',
   skipOptionsValidation: true,
-  globalErrorsInstrumentationConfig: { enabled: false },
 };
 
 const registered = (options?: HoneycombOptions) =>
@@ -20,31 +23,61 @@ const registered = (options?: HoneycombOptions) =>
 const configOf = (instrumentation: unknown) =>
   (instrumentation as { _config: Record<string, unknown> })._config;
 
-describe('web vitals', () => {
-  test('is registered by default', () => {
-    const instrumentations = registered();
+test('the SDK registers its default instrumentations, in order', () => {
+  const types = registered().map((i) => (i as object).constructor);
 
-    expect(instrumentations).toHaveLength(1);
-    expect(instrumentations[0]).toBeInstanceOf(WebVitalsInstrumentation);
-  });
+  expect(types).toEqual([
+    WebVitalsInstrumentation,
+    ErrorsInstrumentation,
+    NavigationInstrumentation,
+    LongAnimationFrameInstrumentation,
+    ElementTimingInstrumentation,
+  ]);
+});
 
+describe.each([
+  {
+    name: 'web vitals',
+    option: 'webVitalsInstrumentationConfig',
+    type: WebVitalsInstrumentation,
+    config: { includeAttribution: true, reportSoftNavs: true },
+  },
+  {
+    name: 'navigation',
+    option: 'navigationInstrumentationConfig',
+    type: NavigationInstrumentation,
+    config: { useNavigationApiIfAvailable: false },
+  },
+  {
+    name: 'long animation frame',
+    option: 'longAnimationFrameInstrumentationConfig',
+    type: LongAnimationFrameInstrumentation,
+    config: { sanitizeUrl: (url: string) => url.split('?')[0] },
+  },
+] as const)('$name', ({ option, type, config }) => {
   test('receives the upstream options', () => {
-    const [webVitals] = registered({
-      webVitalsInstrumentationConfig: {
-        includeAttribution: true,
-        reportSoftNavs: true,
-      },
-    });
+    const instrumentation = registered({ [option]: config }).find(
+      (i) => i instanceof type,
+    );
 
-    expect(configOf(webVitals)).toMatchObject({
-      includeAttribution: true,
-      reportSoftNavs: true,
-    });
+    expect(configOf(instrumentation)).toMatchObject(config);
   });
 
   test('`enabled: false` leaves it out', () => {
-    expect(
-      registered({ webVitalsInstrumentationConfig: { enabled: false } }),
-    ).toEqual([]);
+    const instrumentations = registered({ [option]: { enabled: false } });
+
+    expect(instrumentations.some((i) => i instanceof type)).toBe(false);
+    expect(instrumentations).toHaveLength(4);
   });
+});
+
+test('element timing: `enabled: false` leaves it out', () => {
+  const instrumentations = registered({
+    elementTimingInstrumentationConfig: { enabled: false },
+  });
+
+  expect(
+    instrumentations.some((i) => i instanceof ElementTimingInstrumentation),
+  ).toBe(false);
+  expect(instrumentations).toHaveLength(4);
 });

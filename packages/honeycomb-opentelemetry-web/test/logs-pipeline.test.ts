@@ -64,6 +64,9 @@ describe('logger provider config', () => {
     disableDefaultMetricExporter: true,
     webVitalsInstrumentationConfig: { enabled: false },
     globalErrorsInstrumentationConfig: { enabled: false },
+    navigationInstrumentationConfig: { enabled: false },
+    longAnimationFrameInstrumentationConfig: { enabled: false },
+    elementTimingInstrumentationConfig: { enabled: false },
   };
 
   let sdk: HoneycombWebSDK | undefined;

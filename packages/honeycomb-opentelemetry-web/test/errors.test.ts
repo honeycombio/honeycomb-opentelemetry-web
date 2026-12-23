@@ -20,6 +20,7 @@ describe('errors', () => {
       disableDefaultMetricExporter: true,
       disableDefaultLogExporter: true,
       webVitalsInstrumentationConfig: { enabled: false },
+      navigationInstrumentationConfig: { enabled: false },
       logRecordProcessors: [new SimpleLogRecordProcessor({ exporter })],
       ...options,
     });
